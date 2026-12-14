@@ -17,6 +17,9 @@ button:disabled{background:#888;cursor:not-allowed}#status{text-align:center;fon
 .success,.loading{color:#0a7a2e}.error{color:#d32f2f}.spinner{display:inline-block;width:16px;height:16px;border:3px solid #ccc;border-top:3px solid #0a7a2e;border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:7px}
 @keyframes spin{to{transform:rotate(360deg)}}textarea{resize:vertical}
 .idea-box{background:#e8f5e9;padding:12px;border-radius:12px;margin-top:15px;font-size:13px;text-align:left;color:#333;line-height:1.6}
+#specialCDSBox{display:none}
+#specialCDSBox.show{display:block}
+.hint{font-size:12px;color:#888;margin-top:4px}
 </style>
 </head>
 <body>
@@ -42,15 +45,25 @@ button:disabled{background:#888;cursor:not-allowed}#status{text-align:center;fon
 <label>CDS Group</label>
 <select id="CDSGroup" required>
   <option value="">-- Select Your CDS Group --</option>
-  <option>Education</option>
-  <option>Culture & Tourism</option>
-  <option>Environment & Sanitation</option>
-  <option>Servicom</option>
-  <option>ICT</option>
-  <option>Agro-Allied</option>
-  <option>Sports</option>
-  <option>Charity</option>
+  <optgroup label="Regular CDS">
+    <option>Education</option>
+    <option>Culture & Tourism</option>
+    <option>Environment & Sanitation</option>
+    <option>Servicom</option>
+    <option>ICT</option>
+    <option>Agro-Allied</option>
+    <option>Sports</option>
+    <option>Charity</option>
+  </optgroup>
+  <option value="Special CDS">Special CDS - I will type mine</option>
+  <option>Other / Not Listed</option>
 </select>
+
+<div id="specialCDSBox">
+  <label>Type Your Special CDS Group</label>
+  <input type="text" id="SpecialCDSInput" placeholder="e.g. Band, FRSC, NDLEA, Legal Aid, NAFDAC, Editorial, Health" maxlength="100">
+  <div class="hint">Type the exact name of your Special CDS group</div>
+</div>
 
 <label>What are you dropping?</label>
 <select id="IdeaType" required>
@@ -86,6 +99,23 @@ const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const ADMIN_EMAILS = ["samlaniyan7@gmail.com","opeyemiadedamola10@gmail.com","elizadims@gmail.com","fatimahfolasadeadedeji@gmail.com","admin5@gmail.com"];
 const isAdmin = email => ADMIN_EMAILS.some(a => a.toLowerCase() === (email || "").toLowerCase());
 const form=document.getElementById("suggestForm"),btn=document.getElementById("submitBtn"),statusBox=document.getElementById("status");
+const cdsSelect=document.getElementById("CDSGroup");
+const specialBox=document.getElementById("specialCDSBox");
+const specialInput=document.getElementById("SpecialCDSInput");
+
+// SHOW / HIDE special input
+cdsSelect.addEventListener("change", ()=>{
+  if(cdsSelect.value === "Special CDS"){
+    specialBox.classList.add("show");
+    specialInput.required = true;
+    specialInput.focus();
+  } else {
+    specialBox.classList.remove("show");
+    specialInput.required = false;
+    specialInput.value = "";
+  }
+});
+
 let busy=false;
 const show=(m,t)=>{statusBox.className=t;statusBox.textContent=m};
 const load=l=>{btn.disabled=l;btn.innerHTML=l?'<span class="spinner"></span> Submitting Idea...':'Submit Idea →'};
@@ -102,7 +132,15 @@ async function verifyUser(){
 }
 form.addEventListener("submit",async e=>{
  e.preventDefault(); if(busy) return; if(!form.reportValidity()) return;
- const name=v("Name"),stateCode=v("State_Code"),cdsGroup=document.getElementById("CDSGroup").value,ideaType=document.getElementById("IdeaType").value,title=v("Title"),details=v("Details"),impact=v("Impact"),cost=v("Cost");
+ const name=v("Name"),stateCode=v("State_Code");
+ let cdsGroup=cdsSelect.value;
+ // If user chose Special CDS, use what they typed
+ if(cdsGroup === "Special CDS"){
+   const typed = v("SpecialCDSInput");
+   if(!typed) return show("Please type your Special CDS group.","error");
+   cdsGroup = "Special CDS - " + typed;
+ }
+ const ideaType=document.getElementById("IdeaType").value,title=v("Title"),details=v("Details"),impact=v("Impact"),cost=v("Cost");
  if(name.length<3) return show("Please enter your full name.","error");
  if(!cdsGroup) return show("Please select your CDS Group.","error");
  if(!ideaType) return show("Please select Suggestion, Activity or Project.","error");
@@ -119,7 +157,7 @@ form.addEventListener("submit",async e=>{
     sent = true;
   }catch(err){ console.error("Google Apps Script notification error:",err); }
   show(sent?"✅ Your idea has been submitted successfully!":"✅ Your idea has been saved successfully. Email notification is pending.","success");
-  form.reset(); load(false); busy=false; setTimeout(()=>location.href="thankyou.html",2000);
+  form.reset(); specialBox.classList.remove("show"); load(false); busy=false; setTimeout(()=>location.href="thankyou.html",2000);
  }catch(err){
   console.error("SUGGESTION SUBMISSION ERROR:",err);
   let m="Unable to submit your idea.";
@@ -132,4 +170,4 @@ form.addEventListener("submit",async e=>{
 });
 </script>
 </body>
-</html>
+  </html>
