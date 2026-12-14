@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recycle Bin - Egbeda LGA</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial;background:#f3f4f6;padding:15px;margin:0}
+.box,.card{background:#fff;padding:15px;margin:12px auto;border-radius:8px;max-width:650px}
+input{width:100%;padding:12px;margin:8px 0;border:1px solid #ccc;border-radius:6px}
+button,a{padding:10px;border:0;border-radius:5px;color:#fff;cursor:pointer;text-decoration:none;display:inline-block;margin:4px}
+.login,.restore{background:green}
+.login{width:100%}
+.delete,.empty{background:#d32f2f}
+.back{background:#333}
+#app{display:none}
+.card{border-left:4px solid red}
+.report-card{border-left-color:#ff9800}
+.suggestion-card{border-left-color:#0a7a2e}
+.record-type{display:inline-block;padding:5px 9px;border-radius:4px;background:#eee;font-size:12px;margin-bottom:10px;font-weight:bold}
+.issue{background:#fff8e1;padding:12px;border-radius:6px;margin:10px 0;white-space:pre-wrap;overflow-wrap:break-word}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.filter-btn{background:#eee;color:#333;font-weight:bold}
+.filter-btn.active{background:#0a7a2e;color:#fff}
+</style>
+</head>
+<body>
+<div id="loginBox" class="box">
+<h2>👮 Admin Login</h2>
+<p>Login to access Recycle Bin</p>
+<input id="email" type="email" placeholder="Admin Email">
+<input id="pass" type="password" placeholder="Password">
+<button class="login" onclick="login()">Login</button>
+<p id="msg"></p>
+</div>
+<div id="app">
+<div class="box">
+<h2>🗑️ Recycle Bin</h2>
+<p id="count">Loading...</p>
+<div class="filters">
+<button class="filter-btn active" id="filterAll" onclick="setFilter('all')">All</button>
+<button class="filter-btn" id="filterMembers" onclick="setFilter('corpers')">👤 Members</button>
+<button class="filter-btn" id="filterReports" onclick="setFilter('reports')">📋 Reports Only</button>
+<button class="filter-btn" id="filterSuggestions" onclick="setFilter('cds_suggestions')">💡 CDS Ideas Only</button>
+</div>
+<input id="search" placeholder="🔍 Search name, state code, phone, email or issue..." oninput="display()">
+<div id="list"></div>
+<button class="empty" onclick="emptyBin()">Empty Recycle Bin</button>
+<a href="admin.html" class="back">← Dashboard</a>
+<button class="back" onclick="logout()">Logout</button>
+</div>
+</div>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
+import{getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import{getFirestore,collection,getDocs,doc,updateDoc,deleteDoc,query,where,deleteField}from"https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyAT9sbdcFLVT8_hkJTxP_pM2MvYTOLGVLE",authDomain:"egbeda-lga.firebaseapp.com",projectId:"egbeda-lga",storageBucket:"egbeda-lga.firebasestorage.app",messagingSenderId:"461128288446",appId:"1:826128288446:web:826128288446"};
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+const admins=["samlaniyan7@gmail.com","opeyemiadedamola10@gmail.com","elizadims@gmail.com","fatimahfolasadeadedeji@gmail.com","admin5@gmail.com"];
+let records=[];
+let currentFilter="all";
+const $=id=>document.getElementById(id);
+window.login=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("pass").value);$("msg").textContent="";}catch(e){$("msg").textContent="Login failed: "+e.message;}};
+onAuthStateChanged(auth,user=>{let ok=user&&admins.includes((user.email||"").toLowerCase());$("loginBox").style.display=ok?"none":"block";$("app").style.display=ok?"block":"none";if(ok){load();}else if(user){signOut(auth);}});
+async function load(){try{let a=await getDocs(query(collection(db,"corpers"),where("deleted","==",true)));let b=await getDocs(query(collection(db,"reports"),where("deleted","==",true)));let c=await getDocs(query(collection(db,"cds_suggestions"),where("deleted","==",true)));records=[...a.docs.map(d=>({...d.data(),id:d.id,collectionName:"corpers"})),...b.docs.map(d=>({...d.data(),id:d.id,collectionName:"reports"})),...c.docs.map(d=>({...d.data(),id:d.id,collectionName:"cds_suggestions"}))];$("count").textContent=records.length+" deleted record(s)";display();}catch(e){$("list").textContent="Error: "+e.message;}}
+window.setFilter=(filter)=>{currentFilter=filter;["filterAll","filterMembers","filterReports","filterSuggestions"].forEach(id=>$(id).classList.remove("active"));if(filter==="all")$("filterAll").classList.add("active");if(filter==="corpers")$("filterMembers").classList.add("active");if(filter==="reports")$("filterReports").classList.add("active");if(filter==="cds_suggestions")$("filterSuggestions").classList.add("active");display();};
+window.display=()=>{let t=$("search").value.toLowerCase();let f=records.filter(p=>{if(currentFilter!=="all"&&p.collectionName!==currentFilter)return false;return [p.name,p.stateCode,p.phone,p.gmail,p.email,p.callup,p.description,p.issue,p.report,
+p.subject,p.message,p.issueType,p.location,p.ppa,p.ppaAddress,p.title,p.details,p.ideaType,p.cdsGroup,p.impact,p.cost].some(v=>String(v||"").toLowerCase().includes(t));});$("list").innerHTML="";if(!f.length){$("list").innerHTML="<p>No matching deleted records found.</p>";return;}f.forEach(p=>{let c=document.createElement("div");c.className="card";if(p.collectionName==="reports"){c.classList.add("report-card");}if(p.collectionName==="cds_suggestions"){c.classList.add("suggestion-card");}let type=document.createElement("div");type.className="record-type";type.textContent=p.collectionName==="reports"?"📋 CORPS REPORT":p.collectionName==="cds_suggestions"?"💡 CDS IDEA":"👤 CORPS MEMBER";let n=document.createElement("h3");n.textContent=p.collectionName==="cds_suggestions"?(p.title||"Untitled Idea")+" - "+(p.ideaType||""):(p.name||"Unnamed");
+let d=document.createElement("p");d.style.whiteSpace="pre-line";d.textContent=p.collectionName==="cds_suggestions"?"Name: "+(p.name||"N/A")+"\nState Code: "+(p.stateCode||"N/A")+"\nCDS Group: "+(p.cdsGroup||"N/A")+"\nType: "+(p.ideaType||"N/A")+"\nIdea ID: "+p.id:"State Code: "+(p.stateCode||"N/A")+"\nPhone: "+(p.phone||"N/A")+"\nEmail: "+(p.gmail||p.email||"N/A")+"\nCall-up: "+(p.callup||"N/A");if(p.collectionName==="reports"){let heading=document.createElement("h4");heading.textContent="📝 Issue Description";heading.style.marginTop="12px";let description=document.createElement("div");
+description.className="issue";
+description.textContent=
+p.message||
+"No issue description available.";c.append(type,n,d,heading,description);}else if(p.collectionName==="cds_suggestions"){let heading=document.createElement("h4");heading.textContent="💡 Details";heading.style.marginTop="12px";let description=document.createElement("div");description.className="issue";description.textContent=(p.details||"No details available.")+"\n\nExpected Impact: "+(p.impact||"Not provided")+"\nCost / Materials: "+(p.cost||"Not provided");c.append(type,n,d,heading,description);}else{c.append(type,n,d);}let r=document.createElement("button");r.className="restore";r.textContent="♻️ Restore";r.onclick=()=>restoreItem(p.collectionName,p.id);let x=document.createElement("button");x.className="delete";x.textContent="Delete Forever";x.onclick=()=>deleteForever(p.collectionName,p.id);c.append(r,x);$("list").append(c);});};
+window.restoreItem=async(collectionName,id)=>{if(!confirm("Restore this record?"))return;try{await updateDoc(doc(db,collectionName,id),{deleted:false,deletedAt:deleteField()});alert("Record restored!");load();}catch(e){alert(e.message);}};
+window.deleteForever=async(collectionName,id)=>{if(!confirm("Permanently delete this record?"))return;try{await deleteDoc(doc(db,collectionName,id));alert("Record permanently deleted!");load();}catch(e){alert(e.message);}};
+window.emptyBin=async()=>{if(!confirm("Permanently delete ALL records in Recycle Bin?"))return;try{for(let p of records){await deleteDoc(doc(db,p.collectionName,p.id));}alert("Recycle Bin emptied!");load();}catch(e){alert(e.message);}};
+window.logout=()=>signOut(auth);
+</script>
+</body>
+</html>

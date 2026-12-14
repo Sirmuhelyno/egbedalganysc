@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard</title>
+  <style>
+  body{font-family:Arial;background:#f0f4f0;padding:20px;text-align:center}
+  .card{background:#fff;padding:25px;border-radius:15px;max-width:400px;margin:auto}
+  button{width:100%;padding:12px;background:#d32f2f;color:#fff;border:none;border-radius:8px;font-weight:bold;margin-top:15px}
+  .cds-badge{display:inline-block;background:#e8f5e9;color:#0a7a2e;padding:8px 14px;border-radius:20px;font-weight:bold;margin-top:10px;font-size:14px}
+    </style>
+  </head>
+<body>
+ <div class="card">
+   <h2 style="color:#0a7a2e">Welcome to Egbeda LGA</h2>
+   <p id="welcome">Loading...</p>
+   <!-- NEW: Shows CDS Group -->
+   <p id="cdsDisplay"></p>
+   <p>Approved ✅</p>
+   <a href="index.html" style="text-decoration:none;font-weight:bold;color:white;background:green;padding:10px;display:inline-block;">You can now proceed to Main Page</a>
+   <button onclick="logout()">Logout</button>
+ </div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+const firebaseConfig = { apiKey: "AIzaSyAT9sbdcFLVT8_hkJTxP_pM2MvYTOLGVLE", authDomain: "egbeda-lga.firebaseapp.com", projectId: "egbeda-lga", storageBucket: "egbeda-lga.firebasestorage.app", messagingSenderId: "461128288446", appId: "1:461128288446:web:826cb2c8a5c090bfd7f6ef" };
+const app=initializeApp(firebaseConfig); const auth=getAuth(app); const db=getFirestore(app);
+onAuthStateChanged(auth, async (user)=>{ 
+  if(!user){ window.location.href='login.html'; return; } 
+  const s=await getDoc(doc(db,"corpers",user.uid)); 
+  if(s.exists()){ 
+    let u=s.data(); 
+    document.getElementById('welcome').innerHTML="<b>"+u.name+"</b><br>"+u.stateCode;
+    // NEW: Show CDS Group - handles Special CDS
+    let cdsText = u.cdsGroup || u.cds || "Not assigned";
+    // If old data has only "Special CDS" but has specialCdsType, combine it
+    if(cdsText === "Special CDS" && u.specialCdsType){
+      cdsText = "Special CDS - " + u.specialCdsType;
+    }
+    document.getElementById('cdsDisplay').innerHTML = '<span class="cds-badge">📋 CDS: ' + cdsText + '</span>';
+  } 
+});
+window.logout=async function(){ await signOut(auth); localStorage.removeItem("egbeda_user"); window.location.href='login.html'; }
+</script></body></html>

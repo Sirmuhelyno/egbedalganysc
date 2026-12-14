@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Post Announcement - Egbeda LGA</title>
+<link rel="stylesheet" href="admin.css">
+<style>
+.box2{max-width:600px;margin:20px auto;background:#fff;padding:22px;border-radius:14px}
+.box2 input,.box2 select,.box2 textarea{width:100%;padding:13px;border:1px solid #ccc;border-radius:8px;margin:8px 0;font-size:15px;box-sizing:border-box}
+.box2 textarea{min-height:120px;resize:vertical}
+.btn{width:100%;padding:13px;font-size:16px;border:none;border-radius:8px;cursor:pointer;background:#0a7a2e;color:#fff;font-weight:bold}
+.card2{background:#fff;padding:16px;border-radius:12px;margin:12px auto;max-width:600px}
+.del{background:#d32f2f;color:#fff;border:none;padding:8px 14px;border-radius:8px;cursor:pointer;margin-top:8px;margin-right:6px}
+.hideBtn{background:#FF9800;color:#fff;border:none;padding:8px 14px;border-radius:8px;cursor:pointer;margin-top:8px;margin-right:6px}
+.restoreBtn{background:#0a7a2e;color:#fff;border:none;padding:8px 14px;border-radius:8px;cursor:pointer;margin-top:8px;margin-right:6px}
+.tabs2{max-width:600px;margin:15px auto;display:flex;gap:8px}
+.tabs2 button{flex:1;padding:11px;border:none;border-radius:8px;font-weight:bold;cursor:pointer;background:#ddd}
+.tabs2 button.active{background:#0a7a2e;color:#fff}
+</style>
+</head>
+<body>
+
+<div style="max-width:600px;margin:auto;text-align:center">
+  <h2 style="color:#fff">📢 Post Announcement</h2>
+  <p style="color:#fff"><a href="admin.html" style="color:#fff;font-weight:bold">← Back to Admin</a></p>
+</div>
+
+<div class="box2">
+  <h3 style="margin-top:0;color:#0a7a2e">Write New Announcement</h3>
+  <form id="annForm">
+    <input id="title" placeholder="📌 Title e.g. Clearance is on Monday" required>
+    
+    <select id="targetCds" required>
+      <option value="All">📋 All Corpers (Everyone)</option>
+      <option value="Charity">Charity</option>
+      <option value="Sports">Sports</option>
+      <option value="ICT">ICT</option>
+      <option value="Servicom">Servicom</option>
+      <option value="Culture and Tourism">Culture and Tourism</option>
+      <option value="Environment and Sanitation">Environment and Sanitation</option>
+      <option value="Education">Education</option>
+      <option value="Agro-Allied">Agro-Allied</option>
+      <option value="Special CDS">⭐ Special CDS (All Special)</option>
+    </select>
+
+    <select id="priority">
+      <option value="Normal">Normal</option>
+      <option value="Urgent">🔴 Urgent</option>
+    </select>
+
+    <textarea id="message" placeholder="✍️ Write your announcement here... e.g. All corpers should come for clearance on Monday 9am at LGA Secretariat with your PPA letter." required></textarea>
+
+    <button class="btn" id="postBtn" type="submit">Post Announcement →</button>
+  </form>
+  <p id="msg" style="text-align:center;font-weight:bold"></p>
+</div>
+
+<!-- NEW: TABS -->
+<div class="tabs2">
+  <button id="activeTab" class="active" onclick="switchView('active')">📢 Active (<span id="activeCount">0</span>)</button>
+  <button id="trashTab" onclick="switchView('trash')">🗑️ Hidden / Trash (<span id="trashCount">0</span>)</button>
+</div>
+
+<h3 style="color:#fff;text-align:center" id="listTitle">Active Announcements</h3>
+<div id="list"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import { getFirestore, collection, addDoc, getDocs, deleteDoc, updateDoc, doc, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+
+const firebaseConfig = { apiKey: "AIzaSyAT9sbdcFLVT8_hkJTxP_pM2MvYTOLGVLE", authDomain: "egbeda-lga.firebaseapp.com", projectId: "egbeda-lga", storageBucket: "egbeda-lga.firebasestorage.app", messagingSenderId: "461128288446", appId: "1:461128288446:web:826cb2c8a5c090bfd7f6ef" };
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const ADMIN_EMAILS = ["samlaniyan7@gmail.com","opeyemiadedamola10@gmail.com","elizadims@gmail.com","fatimahfolasadeadedeji@gmail.com","admin5@gmail.com"];
+const isAdmin = email => ADMIN_EMAILS.some(a=>a.toLowerCase() === (email||"").toLowerCase());
+
+let currentView = "active"; // active or trash
+let allItems = [];
+
+window.switchView = function(view){
+  currentView = view;
+  document.getElementById("activeTab").classList.toggle("active", view==="active");
+  document.getElementById("trashTab").classList.toggle("active", view==="trash");
+  document.getElementById("listTitle").textContent = view==="active" ? "Active Announcements" : "Hidden / Trash - Can Restore";
+  renderList();
+};
+
+onAuthStateChanged(auth, async (user)=>{
+  if(!user){ window.location.href="admin.html"; return; }
+  if(!isAdmin(user.email)){ alert("Access denied. Admin only."); await signOut(auth); window.location.href="admin.html"; return; }
+  loadList();
+});
+
+document.getElementById("annForm").addEventListener("submit", async (e)=>{
+  e.preventDefault();
+  const title = document.getElementById("title").value.trim();
+  const targetCds = document.getElementById("targetCds").value;
+  const priority = document.getElementById("priority").value;
+  const message = document.getElementById("message").value.trim();
+  const btn = document.getElementById("postBtn");
+  const msg = document.getElementById("msg");
+
+  if(!title || !message){ msg.textContent="Please fill title and message."; msg.style.color="red"; return; }
+
+  btn.disabled = true; btn.textContent = "Posting...";
+  try{
+    await addDoc(collection(db,"announcements"),{
+      title, targetCds, priority, message,
+      postedBy: auth.currentUser.email,
+      deleted: false,
+      createdAt: serverTimestamp()
+    });
+    msg.textContent = "✅ Announcement posted! Corpers can see it now.";
+    msg.style.color = "green";
+    document.getElementById("annForm").reset();
+    loadList();
+  }catch(err){
+    console.error(err);
+    msg.textContent = "❌ Failed to post: " + err.message;
+    msg.style.color = "red";
+  }
+  btn.disabled = false; btn.textContent = "Post Announcement →";
+});
+
+async function loadList(){
+  const list = document.getElementById("list");
+  list.innerHTML = "Loading...";
+  try{
+    let snap;
+    try{ snap = await getDocs(query(collection(db,"announcements"), orderBy("createdAt","desc"))); }
+    catch(e){ snap = await getDocs(collection(db,"announcements")); }
+    allItems = snap.docs.map(d=>({id:d.id, ...d.data()}));
+    allItems.sort((a,b)=> (b.createdAt?.toMillis?.()||0) - (a.createdAt?.toMillis?.()||0));
+    // Update counts
+    const active = allItems.filter(a=>!a.deleted).length;
+    const trash = allItems.filter(a=>a.deleted).length;
+    document.getElementById("activeCount").textContent = active;
+    document.getElementById("trashCount").textContent = trash;
+    renderList();
+  }catch(err){ console.error(err); list.innerHTML = "Failed to load."; }
+}
+
+function renderList(){
+  const list = document.getElementById("list");
+  const filtered = allItems.filter(a=> currentView==="active" ? !a.deleted : a.deleted);
+  if(!filtered.length){
+    list.innerHTML = `<p style="color:#fff;text-align:center">${currentView==="active" ? "No active announcements." : "Trash is empty. Nothing hidden."}</p>`;
+    return;
+  }
+  list.innerHTML = "";
+  filtered.forEach(a=>{
+    const div = document.createElement("div");
+    div.className = "card2";
+    const date = a.createdAt?.toDate ? a.createdAt.toDate().toLocaleString() : "Recently";
+    div.innerHTML = `<b>${a.title}</b> <span style="background:${a.priority==="Urgent"?"#d32f2f":"#0a7a2e"};color:#fff;padding:2px 8px;border-radius:10px;font-size:11px">${a.priority} • ${a.targetCds}</span><p style="white-space:pre-wrap">${a.message}</p><small>${date}</small><br>`;
+
+    if(currentView === "active"){
+      // HIDE BUTTON - moves to trash, can restore
+      const hide = document.createElement("button");
+      hide.className = "hideBtn"; hide.textContent = "🙈 Hide";
+      hide.onclick = async ()=>{
+        if(!confirm("Hide this announcement? Corpers won't see it, but you can restore it later.")) return;
+        await updateDoc(doc(db,"announcements",a.id),{deleted:true, deletedAt: serverTimestamp()});
+        loadList();
+      };
+      div.appendChild(hide);
+    } else {
+      // RESTORE BUTTON
+      const restore = document.createElement("button");
+      restore.className = "restoreBtn"; restore.textContent = "↩️ Restore";
+      restore.onclick = async ()=>{
+        await updateDoc(doc(db,"announcements",a.id),{deleted:false});
+        loadList();
+      };
+      div.appendChild(restore);
+
+      // PERMANENT DELETE - only in trash
+      const del = document.createElement("button");
+      del.className = "del"; del.textContent = "🗑️ Delete Permanently";
+      del.onclick = async ()=>{
+        if(!confirm("Delete permanently? You CANNOT restore after this.")) return;
+        await deleteDoc(doc(db,"announcements",a.id));
+        loadList();
+      };
+      div.appendChild(del);
+    }
+    list.appendChild(div);
+  });
+}
+</script>
+</body>
+</html>

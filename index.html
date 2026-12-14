@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Egbeda LGA - Corps Members Portal</title>
+<link rel="stylesheet" href="elg.css">
+<style>
+.logout-btn{background:#d32f2f;color:#fff;border:none;padding:8px 14px;border-radius:8px;font-weight:bold;cursor:pointer}
+body{visibility:hidden}
+.ideas-btn{background:#0a7a2e !important;margin-top:10px;display:block}
+/* NEW: Announcement Banner */
+.ann-banner{background:#fff3cd;border:2px solid #FF9800;border-radius:12px;padding:15px;margin:15px auto;max-width:600px;text-align:left;display:none}
+.ann-banner.urgent{background:#ffebee;border-color:#d32f2f}
+.ann-banner h3{margin:0 0 5px;color:#0a7a2e;font-size:16px}
+.ann-banner.urgent h3{color:#d32f2f}
+.ann-banner p{margin:5px 0;color:#333;font-size:14px;line-height:1.5;white-space:pre-wrap}
+.ann-banner a{color:#0a7a2e;font-weight:bold;font-size:13px}
+
+/* NEW: BEAUTIFUL ANIMATED WELCOME */
+.welcome-hero{
+  background: linear-gradient(135deg, #0a7a2e, #0f9d3a, #042d12);
+  border-radius: 22px;
+  padding: 32px 18px 28px;
+  margin: 0 0 15px;
+  box-shadow: 0 15px 35px rgba(10,122,46,.35);
+  position: relative;
+  overflow: hidden;
+  animation: heroFade 0.8s ease;
+}
+.welcome-hero::before{
+  content:"";
+  position:absolute; top:-50%; left:-50%;
+  width:200%; height:200%;
+  background: radial-gradient(circle, rgba(255,255,255,.18) 0%, transparent 60%);
+  animation: shineMove 4s linear infinite;
+}
+@keyframes shineMove{
+  0%{ transform: translateX(-30%) rotate(0deg); }
+  100%{ transform: translateX(30%) rotate(360deg); }
+}
+@keyframes heroFade{
+  from{ opacity:0; transform: translateY(20px) scale(.98); }
+  to{ opacity:1; transform: translateY(0) scale(1); }
+}
+.welcome-hero h1{
+  margin:0;
+  font-size: 38px;
+  line-height: 1.1;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  color: #fff;
+  text-shadow: 0 4px 18px rgba(0,0,0,.35);
+  position: relative;
+  animation: popIn 0.9s ease, floatText 3.5s ease-in-out infinite 1s;
+}
+.welcome-hero h1 span{
+  display:block;
+  background: linear-gradient(90deg, #FFE600, #fff, #FFD700, #fff);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: shimmer 3s linear infinite;
+  font-size: 42px;
+}
+@keyframes shimmer{ to{ background-position: 200% center; } }
+@keyframes popIn{
+  0%{ opacity:0; transform: scale(.85); }
+  70%{ transform: scale(1.03); }
+  100%{ opacity:1; transform: scale(1); }
+}
+@keyframes floatText{
+  0%,100%{ transform: translateY(0); }
+  50%{ transform: translateY(-4px); }
+}
+.welcome-hero p#welcomeUser{
+  color:#FFE600 !important;
+  font-size:17px;
+  margin:14px 0 0 !important;
+  position:relative;
+  animation: fadeUp 1s ease .3s both;
+}
+.welcome-hero .motto{
+  display:inline-block;
+  margin-top:16px;
+  background: rgba(255,255,255,.95);
+  color:#0a7a2e;
+  font-weight:900;
+  padding:10px 18px;
+  border-radius:30px;
+  font-size:14px;
+  box-shadow: 0 6px 15px rgba(0,0,0,.2);
+  position:relative;
+  animation: fadeUp 1s ease .5s both;
+}
+@keyframes fadeUp{
+  from{ opacity:0; transform: translateY(12px); }
+  to{ opacity:1; transform: translateY(0); }
+}
+@media(max-width:480px){
+  .welcome-hero h1{ font-size:30px; }
+  .welcome-hero h1 span{ font-size:34px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-top">
+    <h2>EGBEDA LGA</h2>
+    <img class="nysc-logo" src="images/nysc.webp" alt="NYSC Logo">
+  </div>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="announcement.html">📢 Announcements</a>
+    <a href="report.html">Report Issue</a>
+    <a href="suggestion.html">💡 CDS Ideas</a>
+    <button class="logout-btn" onclick="logout()">Logout 🚪</button>
+  </nav>
+</header>
+
+<div class="welcome" style="text-align:center;padding:20px 20px 10px;margin-bottom:0">
+
+<!-- NEW: NO PHOTO - BEAUTIFUL ANIMATED WELCOME -->
+<div class="welcome-hero">
+  <h1>Welcome to<br><span>Egbeda Local Government</span></h1>
+  <p id="welcomeUser"></p>
+  <div class="motto">✨ Building a Better Community Together ✨</div>
+</div>
+
+<!-- LATEST ANNOUNCEMENT BANNER -->
+<div id="annBanner" class="ann-banner">
+  <h3 id="annTitle">📢 Announcement</h3>
+  <p id="annMessage"></p>
+  <a href="announcement.html">View All Announcements →</a>
+</div>
+
+<a href="announcement.html" class="report-btn ideas-btn" style="background:#FF9800 !important">📢 View Announcements</a>
+<a href="report.html" class="report-btn">Report an Issue Now</a>
+<a href="suggestion.html" class="report-btn ideas-btn">💡 Drop CDS Suggestion / Project</a>
+</div>
+
+<div class="form-container" style="text-align:left;margin-bottom:-25px">
+<h2>About Egbeda LGA</h2>
+<p>Egbeda Local Government Area is one of the vibrant LGAs in Oyo State, headquartered in Egbeda town. We are committed to transparency, community development, and prompt response to citizens' needs.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;margin-top:20px">
+<div style="background:#e8f5e9;padding:15px;border-radius:8px;text-align:center"><h3 style="color:green">24/7</h3><p>Issue Reporting</p></div>
+<div style="background:#e8f5e9;padding:15px;border-radius:8px;text-align:center"><h3 style="color:green">NYSC</h3><p>Corpers Support</p></div>
+<div style="background:#e8f5e9;padding:15px;border-radius:8px;text-align:center"><h3 style="color:green">💡</h3><p>CDS Ideas & Projects</p></div>
+</div>
+<div>
+<h2 style="margin-top:30px">What You Can Report</h2>
+<div style="background:#fff;padding:20px 15px;border:2px solid #1b7a1b;border-radius:18px;box-shadow:0 4px 12px rgba(0,0,0,.10);text-align:center">
+<p style="font-size:22px;font-weight:bold;color:#222;margin:0 0 12px">👥 For Corpers:</p>
+<p style="color:#1b7a1b;font-weight:bold;font-size:16px;line-height:1.8;margin:0">💰 Unpaid Allowance<br>📝 LGA Clearance Issue<br>🏠 Accommodation<br>🏢 PPA Issues<br>⚠️ Maltreatment</p>
+</div>
+
+<h2 style="margin-top:30px">What You Can Suggest for Your CDS Group</h2>
+<div style="background:#fff;padding:20px 15px;border:2px solid #0a7a2e;border-radius:18px;box-shadow:0 4px 12px rgba(0,0,0,.10);text-align:center">
+<p style="font-size:22px;font-weight:bold;color:#222;margin:0 0 12px">💡 For CDS Growth:</p>
+<p style="color:#0a7a2e;font-weight:bold;font-size:16px;line-height:1.8;margin:0">💡 Suggestion - How to improve your CDS<br>🎯 Activity - Clean-up, Sensitization, School Visit<br>🏗️</p>
+<a href="suggestion.html" class="report-btn ideas-btn" style="margin-top:15px">Drop Your Idea Now →</a>
+</div>
+</div>
+</div>
+
+<footer style="text-align:center;padding:10px;background:black;margin-top:20px;color:white">
+<p>&copy; 2026 Egbeda LGA, Oyo State. All Rights Reserved.</p>
+<p>Designed for Community Development</p>
+</footer>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
+import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import {getFirestore,doc,getDoc,collection,getDocs,query,orderBy} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyAT9sbdcFLVT8_hkJTxP_pM2MvYTOLGVLE",authDomain:"egbeda-lga.firebaseapp.com",projectId:"egbeda-lga",storageBucket:"egbeda-lga.firebasestorage.app",messagingSenderId:"461128288446",appId:"1:461128288446:web:826cb2c8a5c090bfd7f6ef"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+ const ADMIN_EMAILS = ["samlaniyan7@gmail.com","opeyemiadedamola10@gmail.com","elizadims@gmail.com","fatimahfolasadeadedeji@gmail.com","admin5@gmail.com"];
+const isAdmin = email =>
+ADMIN_EMAILS.some(a => a.toLowerCase() === (email || "").toLowerCase());
+
+async function loadLatestAnnouncement(myCds){
+  try{
+    let snap;
+    try{ snap = await getDocs(query(collection(db,"announcements"), orderBy("createdAt","desc"))); }
+    catch(e){ snap = await getDocs(collection(db,"announcements")); }
+    let items = snap.docs.map(d=>({id:d.id, ...d.data()})).filter(a=>!a.deleted);
+    items.sort((a,b)=> (b.createdAt?.toMillis?.()||0) - (a.createdAt?.toMillis?.()||0));
+    const mine = String(myCds||"").toLowerCase().trim();
+    const matched = items.find(a=>{
+      const target = String(a.targetCds||"All").toLowerCase().trim();
+      if(target === "all" || target === "") return true;
+      if(target === "special cds" && mine.startsWith("special cds")) return true;
+      if(mine === "special cds" && target.startsWith("special cds")) return true;
+      return target === mine;
+    });
+    if(!matched) return;
+    const banner = document.getElementById("annBanner");
+    const isUrgent = (matched.priority||"").toLowerCase() === "urgent";
+    if(isUrgent) banner.classList.add("urgent");
+    document.getElementById("annTitle").textContent = (isUrgent ? "🔴 URGENT: " : "📢 ") + (matched.title || "Announcement");
+    document.getElementById("annMessage").textContent = matched.message || "";
+    banner.style.display = "block";
+  }catch(e){ console.log("Announcement banner skipped", e); }
+}
+
+onAuthStateChanged(auth,async user=>{
+ if(!user){
+  localStorage.removeItem("egbeda_user");
+  location.replace("login.html");
+  return;}
+ try{
+  if(isAdmin(user.email)){
+    document.getElementById("welcomeUser").textContent =
+    "Welcome, Administrator & Corpers 👋";
+    document.body.style.visibility="visible";
+    loadLatestAnnouncement("All");
+    return;
+  }
+  const snap=await getDoc(doc(db,"corpers",user.uid));
+  if(!snap.exists()){
+    await signOut(auth);
+    localStorage.removeItem("egbeda_user");
+    alert("Your corps member profile was not found.");
+    location.replace("login.html");
+    return;
+  }
+  const p=snap.data();
+  if(p.status!=="approved"){
+    await signOut(auth);
+    localStorage.removeItem("egbeda_user");
+    alert(p.status==="pending"
+    ?"Your account is awaiting Admin approval."
+    :"Your account is not approved. Please contact Admin.");
+    location.replace("login.html");
+    return;
+  }
+  document.getElementById("welcomeUser").textContent =
+  "Welcome, "+(p.name||"Corps Member")+" 👋";
+  localStorage.setItem("egbeda_user",JSON.stringify(p));
+  document.body.style.visibility="visible";
+  loadLatestAnnouncement(p.cdsGroup || "All");
+ }catch(err){
+  console.error("Access verification error:",err);
+  await signOut(auth);
+  localStorage.removeItem("egbeda_user");
+  alert("Unable to verify your account. Please log in again.");
+  location.replace("login.html");
+ }
+});
+window.logout=async()=>{
+ if(!confirm("Are you sure you want to logout?")) return;
+ try{await signOut(auth);localStorage.removeItem("egbeda_user");location.replace("login.html")}
+ catch(err){alert("Unable to logout. Please try again.");console.error(err)}
+};
+</script>
+</body>
+</html>

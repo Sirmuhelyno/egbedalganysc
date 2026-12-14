@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Register - Egbeda LGA</title>
+<link rel="stylesheet" href="admin.css">
+<style>
+.box{max-width:480px;margin:30px auto;background:#fff;padding:25px;border-radius:12px;text-align:center}
+.box input,.box select{width:100%;padding:13px;border:1px solid #ccc;border-radius:8px;margin:8px 0;font-size:15px;box-sizing:border-box}
+.btn{width:100%;padding:13px;font-size:16px;border:none;border-radius:8px;cursor:pointer;background:#0a7a2e;color:#fff;font-weight:bold}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="box">
+<div style="font-size:40px">👋</div>
+<h2>Create Account</h2>
+<p>NYSC Corps Members Portal - Egbeda LGA</p>
+<form id="registerForm">
+<input id="name" placeholder="👤 Full Name" required>
+<input id="stateCode" placeholder="🪪 State Code e.g OY/26B/8576" required>
+<input id="callup" placeholder="📄 Call-up Number" required>
+<input id="email" type="email" placeholder="📧 Gmail" required>
+<input id="phone" type="tel" placeholder="📱 Phone Number" required>
+<select id="cdsGroup" required>
+<option value="">Select CDS Group</option>
+<option value="Charity">Charity</option>
+<option value="Sports">Sports</option>
+<option value="ICT">ICT</option>
+<option value="Servicom">Servicom</option>
+<option value="Culture and Tourism">Culture and Tourism</option>
+<option value="Environment and Sanitation">Environment and Sanitation</option>
+<option value="Education">Education</option>
+<option value="Agro-Allied">Agro-Allied</option>
+<option value="Special CDS">Special CDS</option>
+</select>
+<input id="specialCdsType" placeholder="✍️ Type your Special CDS Group e.g. FRSC, NDLEA, INEC" class="hidden">
+<input id="password" type="password" placeholder="🔒 Password" required>
+<input id="confirmPassword" type="password" placeholder="🔒 Confirm Password" required>
+<button class="btn" id="registerBtn" type="submit">Create Account →</button>
+</form>
+<p id="msg" style="color:#d32f2f"></p>
+<p>Already have an account? <a href="login.html" style="color:#0a7a2e;font-weight:bold">Login</a></p>
+</div>
+
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
+import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword}from"https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import{getFirestore,doc,setDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+
+const app=initializeApp({
+apiKey:"AIzaSyAT9sbdcFLVT8_hkJTxP_pM2MvYTOLGVLE",
+authDomain:"egbeda-lga.firebaseapp.com",
+projectId:"egbeda-lga",
+storageBucket:"egbeda-lga.firebasestorage.app",
+messagingSenderId:"461128288446",
+appId:"1:826128288446:web:826128288446"
+}),auth=getAuth(app),db=getFirestore(app);
+
+const $=id=>document.getElementById(id);
+
+$("cdsGroup").addEventListener("change", ()=>{
+  if($("cdsGroup").value === "Special CDS"){
+    $("specialCdsType").classList.remove("hidden");
+    $("specialCdsType").required = true;
+  } else {
+    $("specialCdsType").classList.add("hidden");
+    $("specialCdsType").required = false;
+    $("specialCdsType").value = "";
+  }
+});
+
+$("registerForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const name=$("name").value.trim();
+  const stateCode=$("stateCode").value.trim();
+  const callup=$("callup").value.trim();
+  const email=$("email").value.trim().toLowerCase();
+  const phone=$("phone").value.trim();
+  let cdsGroup=$("cdsGroup").value;
+  const specialCdsType=$("specialCdsType").value.trim();
+  const password=$("password").value;
+  const confirm=$("confirmPassword").value;
+
+  if(password!==confirm) return $("msg").textContent="Passwords do not match.";
+  if(!cdsGroup) return $("msg").textContent="Please select CDS Group.";
+  if(cdsGroup === "Special CDS"){
+    if(!specialCdsType) return $("msg").textContent="Please type your Special CDS Group.";
+    cdsGroup = `Special CDS - ${specialCdsType}`;
+  }
+
+  $("registerBtn").disabled=true;
+  $("registerBtn").textContent="Creating...";
+  $("msg").textContent="";
+
+  try{
+    let user;
+    try{
+      const cred=await createUserWithEmailAndPassword(auth,email,password);
+      user=cred.user;
+    }catch(err){
+      if(err.code==="auth/email-already-in-use"){
+        $("msg").textContent="Email already has Auth account. Re-using it to restore Corps Member profile...";
+        const cred=await signInWithEmailAndPassword(auth,email,password);
+        user=cred.user;
+      }else if(err.code==="auth/wrong-password"||err.code==="auth/invalid-credential"){
+        throw new Error("This email already exists. Please enter the correct password for this email to restore it.");
+      }else{
+        throw err;
+      }
+    }
+
+    await setDoc(doc(db,"corpers",user.uid),{
+  uid: user.uid,
+  name:name,
+  stateCode:stateCode,
+  callup:callup,
+  gmail:email,
+  phone:phone,
+  cdsGroup:cdsGroup,
+  specialCdsType: specialCdsType || "",
+  status:"pending",
+  deleted:false,
+  createdAt:serverTimestamp()
+});
+    
+    alert("Account created / restored successfully! Wait for Admin approval.");
+    window.location.href="login.html";
+
+  }catch(err){
+    console.error(err);
+    $("msg").textContent=err.message||"Registration failed. Try again.";
+    $("registerBtn").disabled=false;
+    $("registerBtn").textContent="Create Account →";
+  }
+});
+</script>
+</body>
+</html>

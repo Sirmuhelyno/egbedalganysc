@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Welcome Corps Member - Egbeda LGA</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:Arial,sans-serif;min-height:100vh;background:linear-gradient(135deg,#006b2e,#00451e);display:flex;align-items:center;justify-content:center;padding:20px;}
+.container{width:100%;max-width:430px;background:white;border-radius:22px;overflow:hidden;box-shadow:0 15px 40px rgba(0,0,0,.25);text-align:center;animation:pop .8s ease;}
+@keyframes pop{from{opacity:0;transform:scale(.92) translateY(20px);}to{opacity:1;transform:scale(1) translateY(0);}}
+.header{background:linear-gradient(135deg,#00a04a,#00843d,#005c27);padding:35px 20px 25px;color:white;position:relative;overflow:hidden;}
+.header::before{content:"";position:absolute;width:200px;height:200px;background:rgba(255,255,255,.08);border-radius:50%;top:-80px;right:-80px;}
+.header::after{content:"";position:absolute;width:150px;height:150px;background:rgba(255,255,255,.06);border-radius:50%;bottom:-60px;left:-60px;}
+.logo{width:95px;height:95px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;position:relative;z-index:1;animation:logoFloat 3s ease-in-out infinite;}
+@keyframes logoFloat{0%,100%{transform:translateY(0) scale(1);}50%{transform:translateY(-6px) scale(1.03);}}
+.logo img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 10px rgba(0,0,0,.35));}
+.header h2{font-size:26px;font-weight:900;margin-bottom:6px;letter-spacing:3px;text-transform:uppercase;background:linear-gradient(90deg,#fff700,#ffcc00,#ffffff,#ffcc00,#fff700);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 8px rgba(255,215,0,.7));animation:shine 3s linear infinite,float 3s ease-in-out infinite;position:relative;z-index:1;}
+@keyframes shine{to{background-position:200% center;}}
+@keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-4px);}}
+.line{width:70px;height:3px;background:linear-gradient(90deg,#fff700,#fff);margin:0 auto 10px;border-radius:10px;animation:lineGlow 2s ease-in-out infinite;position:relative;z-index:1;}
+@keyframes lineGlow{0%,100%{width:70px;opacity:.6;}50%{width:110px;opacity:1;}}
+.header p{font-size:13px;opacity:.9;letter-spacing:1px;position:relative;z-index:1;}
+.content{padding:35px 25px;}
+.content h1{color:#087a37;font-size:25px;margin-bottom:15px;animation:fadeUp .8s ease .2s both;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(15px);}to{opacity:1;transform:translateY(0);}}
+.content p{color:#666;font-size:14px;line-height:1.8;margin-bottom:25px;animation:fadeUp .8s ease .4s both;}
+.welcome-icon{font-size:48px;margin-bottom:15px;animation:bounce 2s ease-in-out infinite;}
+@keyframes bounce{0%,100%{transform:translateY(0);}50%{transform:translateY(-8px);}}
+button{width:100%;padding:16px;background:linear-gradient(90deg,#078339,#00a04a);color:white;border:none;border-radius:12px;font-size:15px;font-weight:bold;cursor:pointer;transition:.3s;box-shadow:0 8px 20px rgba(7,131,57,.35);animation:fadeUp .8s ease .6s both;}
+button:hover{background:#045d29;transform:translateY(-2px) scale(1.02);box-shadow:0 12px 25px rgba(7,131,57,.45);}
+.footer{background:#f5f8f5;padding:18px;color:#777;font-size:11px;line-height:1.7;}
+.footer strong{color:#087a37;}
+.donated{margin-top:8px;font-size:12px;color:#555;}
+.donated strong{color:#087a37;}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="header">
+<div class="logo">
+<img src="images/nysc.webp" alt="NYSC Logo">
+</div>
+<h2>Egbeda LGA</h2>
+<div class="line"></div>
+<p>Corps Members' Portal</p>
+</div>
+<div class="content">
+<div class="welcome-icon">🇳🇬</div>
+<h1>WELCOME, CORPS MEMBER!</h1>
+<p>We are delighted to have you here. Welcome to the Egbeda Local Government Area Corps Members' Portal.<br><br>Your service year matters to us. We are committed to making your experience easier, better and more convenient.</p>
+<button onclick="window.location.href='login.html'">CONTINUE TO LOGIN →</button>
+</div>
+<div class="footer">
+<strong>Egbeda LOCAL GOVERNMENT AREA</strong><br>
+Corps Members' Registration and Reporting System<br>
+Serving with Excellence.
+<p class="donated">Donated by <strong>ICT Group - 2026</strong></p>
+</div>
+</div>
+</body>
+</html>

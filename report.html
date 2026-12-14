@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Report an Issue - Egbeda LGA</title>
+<style>
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:linear-gradient(160deg,#0a7a2e,#042d12);min-height:100vh;padding:20px;margin:0}
+.top{max-width:500px;margin:0 auto 12px}.top a{color:#fff;font-weight:bold;text-decoration:none;font-size:14px}
+.card{background:#fff;padding:24px 20px;border-radius:20px;max-width:500px;margin:auto;box-shadow:0 15px 35px rgba(0,0,0,.35)}
+h2{color:#0a7a2e;text-align:center;margin:0}p{color:#777;font-size:13px;text-align:center}
+label{font-size:12px;font-weight:bold;color:#444;display:block;margin-top:12px;text-align:left}
+input,select,textarea{width:100%;padding:13px;margin:5px 0 0;border:2px solid #eee;border-radius:11px;font-size:15px;font-family:Arial,sans-serif}
+input:focus,select:focus,textarea:focus{border-color:#0a7a2e;outline:none}input:invalid:not(:placeholder-shown){border-color:#d32f2f}
+button{width:100%;padding:14px;background:#0a7a2e;color:#fff;border:none;border-radius:11px;font-weight:bold;font-size:16px;cursor:pointer;margin-top:18px}
+button:disabled{background:#888;cursor:not-allowed}#status{text-align:center;font-weight:bold;margin-top:15px;font-size:14px;line-height:1.5}
+.success,.loading{color:#0a7a2e}.error{color:#d32f2f}.spinner{display:inline-block;width:16px;height:16px;border:3px solid #ccc;border-top:3px solid #0a7a2e;border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:7px}
+@keyframes spin{to{transform:rotate(360deg)}}textarea{resize:vertical}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">← Back to Home</a></div>
+<div class="card">
+<h2>Report an Issue 📝</h2>
+<p>For Corpers - Egbeda LGA</p>
+<form id="corperform" novalidate>
+<label>Full Name</label>
+<input type="text" id="Name" placeholder="e.g. Samuel Laniyan" minlength="3" maxlength="100" autocomplete="name" required>
+<label>Phone Number</label>
+<input type="tel" id="Phone" placeholder="0801-234-5677" pattern="[0-9+\-\s()]{10,20}" maxlength="20" autocomplete="tel" required>
+<label>Email</label>
+<input type="email" id="Email" placeholder="abcexample@gmail.com" maxlength="150" autocomplete="email">
+<label>State Code</label>
+<input type="text" id="State_Code" placeholder="e.g OY/26B/1234" maxlength="30" required>
+<label>Batch & Stream</label>
+<select id="Batch" required><option value="">-- Select Batch --</option><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select>
+<label>Callup Number</label>
+<input type="text" id="Callup_No" placeholder="NYSC/Institution Code/Year/Unique No" maxlength="60" required>
+<label>PPA</label>
+<input type="text" id="PPA" placeholder="Your PPA name" maxlength="150" required>
+<label>PPA Address</label>
+<input type="text" id="PPA_Address" placeholder="PPA Address" maxlength="250" required>
+
+<label>CDS Group</label>
+<select id="CDSGroup" required>
+  <option value="">-- Select Your CDS Group --</option>
+  <option>Education</option>
+  <option>Culture & Tourism</option>
+  <option>Environment & Sanitation</option>
+  <option>Servicom</option>
+  <option>ICT</option>
+  <option>Agro-Allied</option>
+  <option>Sports</option>
+  <option>Charity</option>
+  <option>Special CDS</option>
+</select>
+
+<!-- NEW: Shows only when Special CDS is selected -->
+<div id="specialCdsWrap" class="hidden">
+<label>Type Your Special CDS Group</label>
+<input type="text" id="SpecialCdsType" placeholder="e.g. FRSC, NDLEA, INEC, NSCDC" maxlength="100">
+</div>
+
+<label>Type of Issue</label>
+<select id="IssueType" required><option value="">-- Select Issue --</option><option>Unpaid Allowance</option><option>LGA Clearance Issue</option><option>Accommodation Issue</option><option>PPA not paying</option><option>Maltreatment at PPA</option><option>PPA Rejection</option><option>Health Issue</option><option>Others</option></select>
+<label>Location Description</label>
+<input type="text" id="Location" placeholder="e.g. Beside former SDP Building, Gbagi" maxlength="250" required>
+<label>Describe the Issue</label>
+<textarea id="Message" rows="5" placeholder="Explain the issue clearly..." minlength="10" maxlength="3000" required></textarea>
+<button type="submit" id="submitBtn">Submit Report →</button>
+<p id="status" role="status" aria-live="polite"></p>
+</form>
+</div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import {getFirestore,collection,addDoc,serverTimestamp,doc,getDoc} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyAT9sbdcFLVT8_hkJTxP_pM2MvYTOLGVLE",authDomain:"egbeda-lga.firebaseapp.com",projectId:"egbeda-lga",storageBucket:"egbeda-lga.firebasestorage.app",messagingSenderId:"461128288446",appId:"1:461128288446:web:826cb2c8a5c090bfd7f6ef"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+ const ADMIN_EMAILS = ["samlaniyan7@gmail.com","opeyemiadedamola10@gmail.com","elizadims@gmail.com","fatimahfolasadeadedeji@gmail.com",""];
+const isAdmin = email => ADMIN_EMAILS.some(a => a.toLowerCase() === (email || "").toLowerCase());
+const form=document.getElementById("corperform"),btn=document.getElementById("submitBtn"),statusBox=document.getElementById("status");
+let busy=false;
+const show=(m,t)=>{statusBox.className=t;statusBox.textContent=m};
+const load=l=>{btn.disabled=l;btn.innerHTML=l?'<span class="spinner"></span> Submitting Report...':'Submit Report →'};
+const v=id=>document.getElementById(id).value.trim();
+const getUser=()=>new Promise(r=>{const u=onAuthStateChanged(auth,user=>{u();r(user)})});
+
+// NEW: Show / Hide Special CDS input + Auto-fill from profile
+document.getElementById("CDSGroup").addEventListener("change", ()=>{
+  const isSpecial = document.getElementById("CDSGroup").value === "Special CDS";
+  document.getElementById("specialCdsWrap").classList.toggle("hidden", !isSpecial);
+  if(!isSpecial) document.getElementById("SpecialCdsType").value = "";
+});
+
+// Auto-fill CDS from corper profile if available
+onAuthStateChanged(auth, async (user)=>{
+  if(!user || isAdmin(user.email)) return;
+  try{
+    const p = await getDoc(doc(db,"corpers",user.uid));
+    if(p.exists()){
+      const u = p.data();
+      // Auto-fill name, phone etc if empty
+      if(u.name && !v("Name")) document.getElementById("Name").value = u.name;
+      if(u.phone && !v("Phone")) document.getElementById("Phone").value = u.phone;
+      if(u.gmail && !v("Email")) document.getElementById("Email").value = u.gmail;
+      if(u.stateCode && !v("State_Code")) document.getElementById("State_Code").value = u.stateCode;
+      if(u.callup && !v("Callup_No")) document.getElementById("Callup_No").value = u.callup;
+      // Auto-fill CDS
+      if(u.cdsGroup){
+        if(String(u.cdsGroup).toLowerCase().startsWith("special cds")){
+          document.getElementById("CDSGroup").value = "Special CDS";
+          document.getElementById("specialCdsWrap").classList.remove("hidden");
+          // Extract type after "Special CDS - "
+          const type = u.specialCdsType || String(u.cdsGroup).replace(/special cds\s*-\s*/i,"");
+          if(type && type !== "Special CDS") document.getElementById("SpecialCdsType").value = type;
+        } else {
+          // Try to match normal CDS - handle Culture & Tourism vs Culture and Tourism
+          const cdsSelect = document.getElementById("CDSGroup");
+          for(let opt of cdsSelect.options){
+            if(opt.value.toLowerCase() === String(u.cdsGroup).toLowerCase()){ cdsSelect.value = opt.value; break; }
+          }
+        }
+      }
+    }
+  }catch(e){ console.log("Auto-fill skipped", e); }
+});
+
+async function verifyUser(){
+ const user = await getUser();
+ if(!user){ show("Please login before submitting a report.","error"); setTimeout(()=>location.href="login.html",2000); return null; }
+ if(isAdmin(user.email)){ return user; }
+ const p = await getDoc(doc(db,"corpers",user.uid));
+ if(!p.exists()){ show("Your account profile could not be found.","error"); return null; }
+ if(p.data().status !== "approved"){ show("Your account is not approved yet. Contact Admin.","error"); return null; }
+ return user;
+}
+form.addEventListener("submit",async e=>{
+ e.preventDefault(); if(busy) return; if(!form.reportValidity()) return;
+ const name=v("Name"),phone=v("Phone"),email=v("Email"),stateCode=v("State_Code"),batch=document.getElementById("Batch").value,callup=v("Callup_No"),ppa=v("PPA"),ppaAddress=v("PPA_Address"),issueType=document.getElementById("IssueType").value,issueLocation=v("Location"),message=v("Message");
+ let cdsGroup=document.getElementById("CDSGroup").value;
+ let specialCdsType=v("SpecialCdsType");
+ if(name.length<3) return show("Please enter your full name.","error");
+ if(!cdsGroup) return show("Please select your CDS Group.","error");
+ // NEW: If Special CDS, require typed type
+ if(cdsGroup === "Special CDS"){
+   if(!specialCdsType) return show("Please type your Special CDS Group e.g. FRSC, NDLEA.","error");
+   cdsGroup = `Special CDS - ${specialCdsType}`;
+ }
+ const digits=phone.replace(/\D/g,""); if(digits.length<10||digits.length>15) return show("Please enter a valid phone number.","error");
+ if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return show("Please enter a valid email address.","error");
+ if(message.length<10) return show("Please describe your issue in more detail.","error");
+ busy=true; load(true); show("Verifying your account...","loading");
+ try{
+  const user=await verifyUser(); if(!user){busy=false;load(false);return}
+  const data={userId:user.uid,name,phone,email,stateCode,batch,callup,ppa,ppaAddress,cdsGroup,specialCdsType:specialCdsType||"",issueType,location:issueLocation,message,status:"new",createdAt:serverTimestamp()};
+  show("Saving your report. Please wait...","loading");
+  const ref=await addDoc(collection(db,"reports"),data);
+  let sent=false;
+try{
+  const response = await fetch("https://script.google.com/macros/s/AKfycbzKrax0NhN1jhxXknt3OWszqz9ZA21MfpIOxemZhySb9fhpAo4Q0a4d0G5hQXLvuXVW/exec",{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({name,phone,email,stateCode,batch,callup,ppa,ppaAddress,cdsGroup,specialCdsType,issueType,location:issueLocation,message,reportId:ref.id})});
+  sent = true;
+}catch(err){ console.error("Google Apps Script notification error:",err); }
+  show(sent?"✅ Your report has been submitted successfully!":"✅ Your report has been saved successfully. Email notification is pending.","success");
+  form.reset(); document.getElementById("specialCdsWrap").classList.add("hidden"); load(false); busy=false; setTimeout(()=>location.href="thankyou.html",2000);
+ }catch(err){
+  console.error("REPORT SUBMISSION ERROR:",err);
+  let m="Unable to submit your report.";
+  if(err.code==="permission-denied") m="Permission denied. Please ensure your account is approved.";
+  else if(err.code==="unavailable") m="Firebase is temporarily unavailable. Please try again.";
+  else if(err.code==="unauthenticated") m="Your session has expired. Please login again.";
+  else m+=" Error: "+(err.message||"Unknown error");
+  show("❌ "+m,"error"); busy=false; load(false);
+ }
+});
+</script>
+</body>
+</html>

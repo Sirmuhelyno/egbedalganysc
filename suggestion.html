@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CDS Suggestions - Egbeda LGA</title>
+<style>
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:linear-gradient(160deg,#0a7a2e,#042d12);min-height:100vh;padding:20px;margin:0}
+.top{max-width:500px;margin:0 auto 12px}.top a{color:#fff;font-weight:bold;text-decoration:none;font-size:14px}
+.card{background:#fff;padding:24px 20px;border-radius:20px;max-width:500px;margin:auto;box-shadow:0 15px 35px rgba(0,0,0,.35)}
+h2{color:#0a7a2e;text-align:center;margin:0}p{color:#777;font-size:13px;text-align:center}
+label{font-size:12px;font-weight:bold;color:#444;display:block;margin-top:12px;text-align:left}
+input,select,textarea{width:100%;padding:13px;margin:5px 0 0;border:2px solid #eee;border-radius:11px;font-size:15px;font-family:Arial,sans-serif}
+input:focus,select:focus,textarea:focus{border-color:#0a7a2e;outline:none}
+button{width:100%;padding:14px;background:#0a7a2e;color:#fff;border:none;border-radius:11px;font-weight:bold;font-size:16px;cursor:pointer;margin-top:18px}
+button:disabled{background:#888;cursor:not-allowed}#status{text-align:center;font-weight:bold;margin-top:15px;font-size:14px;line-height:1.5}
+.success,.loading{color:#0a7a2e}.error{color:#d32f2f}.spinner{display:inline-block;width:16px;height:16px;border:3px solid #ccc;border-top:3px solid #0a7a2e;border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:7px}
+@keyframes spin{to{transform:rotate(360deg)}}textarea{resize:vertical}
+.idea-box{background:#e8f5e9;padding:12px;border-radius:12px;margin-top:15px;font-size:13px;text-align:left;color:#333;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">← Back to Home</a></div>
+<div class="card">
+<h2>💡 CDS Ideas & Suggestions</h2>
+<p>For Corpers - Egbeda LGA<br>Drop your idea to grow your CDS Group</p>
+
+<div class="idea-box">
+<b>What can you drop here?</b><br>
+✅ <b>Suggestion</b> - How to improve your CDS group<br>
+✅ <b>Activity</b> - e.g. Clean-up, Sensitization, Visit to school<br>
+✅ <b>Project</b> - e.g. Borehole, Library, Free Classes
+</div>
+
+<form id="suggestForm" novalidate>
+<label>Full Name</label>
+<input type="text" id="Name" placeholder="e.g. Samuel Laniyan" minlength="3" maxlength="100" required>
+
+<label>State Code</label>
+<input type="text" id="State_Code" placeholder="e.g OY/26B/1234" maxlength="30" required>
+
+<label>CDS Group</label>
+<select id="CDSGroup" required>
+  <option value="">-- Select Your CDS Group --</option>
+  <option>Education</option>
+  <option>Culture & Tourism</option>
+  <option>Environment & Sanitation</option>
+  <option>Servicom</option>
+  <option>ICT</option>
+  <option>Agro-Allied</option>
+  <option>Sports</option>
+  <option>Charity</option>
+</select>
+
+<label>What are you dropping?</label>
+<select id="IdeaType" required>
+  <option value="">-- Select Type --</option>
+  <option>Suggestion</option>
+  <option>Activity</option>
+  <option>Project</option>
+</select>
+
+<label>Title of Idea / Activity / Project</label>
+<input type="text" id="Title" placeholder="e.g. Free Computer Training for Secondary School Students" maxlength="150" required>
+
+<label>Describe It Clearly</label>
+<textarea id="Details" rows="5" placeholder="What is the idea? Who will it help? How will you do it? What do you need?" minlength="10" maxlength="3000" required></textarea>
+
+<label>Expected Impact (Optional)</label>
+<input type="text" id="Impact" placeholder="e.g. Will help 100 students in Egbeda" maxlength="250">
+
+<label>Estimated Cost / Materials Needed (Optional)</label>
+<input type="text" id="Cost" placeholder="e.g. ₦50,000 or Laptops, Chairs" maxlength="250">
+
+<button type="submit" id="submitBtn">Submit Idea →</button>
+<p id="status" role="status" aria-live="polite"></p>
+</form>
+</div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import {getFirestore,collection,addDoc,serverTimestamp,doc,getDoc} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyAT9sbdcFLVT8_hkJTxP_pM2MvYTOLGVLE",authDomain:"egbeda-lga.firebaseapp.com",projectId:"egbeda-lga",storageBucket:"egbeda-lga.firebasestorage.app",messagingSenderId:"461128288446",appId:"1:461128288446:web:826cb2c8a5c090bfd7f6ef"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const ADMIN_EMAILS = ["samlaniyan7@gmail.com","opeyemiadedamola10@gmail.com","elizadims@gmail.com","fatimahfolasadeadedeji@gmail.com","admin5@gmail.com"];
+const isAdmin = email => ADMIN_EMAILS.some(a => a.toLowerCase() === (email || "").toLowerCase());
+const form=document.getElementById("suggestForm"),btn=document.getElementById("submitBtn"),statusBox=document.getElementById("status");
+let busy=false;
+const show=(m,t)=>{statusBox.className=t;statusBox.textContent=m};
+const load=l=>{btn.disabled=l;btn.innerHTML=l?'<span class="spinner"></span> Submitting Idea...':'Submit Idea →'};
+const v=id=>document.getElementById(id).value.trim();
+const getUser=()=>new Promise(r=>{const u=onAuthStateChanged(auth,user=>{u();r(user)})});
+async function verifyUser(){
+ const user = await getUser();
+ if(!user){ show("Please login before submitting an idea.","error"); setTimeout(()=>location.href="login.html",2000); return null; }
+ if(isAdmin(user.email)){ return user; }
+ const p = await getDoc(doc(db,"corpers",user.uid));
+ if(!p.exists()){ show("Your account profile could not be found.","error"); return null; }
+ if(p.data().status !== "approved"){ show("Your account is not approved yet. Contact Admin.","error"); return null; }
+ return user;
+}
+form.addEventListener("submit",async e=>{
+ e.preventDefault(); if(busy) return; if(!form.reportValidity()) return;
+ const name=v("Name"),stateCode=v("State_Code"),cdsGroup=document.getElementById("CDSGroup").value,ideaType=document.getElementById("IdeaType").value,title=v("Title"),details=v("Details"),impact=v("Impact"),cost=v("Cost");
+ if(name.length<3) return show("Please enter your full name.","error");
+ if(!cdsGroup) return show("Please select your CDS Group.","error");
+ if(!ideaType) return show("Please select Suggestion, Activity or Project.","error");
+ if(details.length<10) return show("Please describe your idea in more detail.","error");
+ busy=true; load(true); show("Verifying your account...","loading");
+ try{
+  const user=await verifyUser(); if(!user){busy=false;load(false);return}
+  const data={userId:user.uid,name,stateCode,cdsGroup,ideaType,title,details,impact,cost,status:"new",createdAt:serverTimestamp()};
+  show("Saving your idea. Please wait...","loading");
+  const ref=await addDoc(collection(db,"cds_suggestions"),data);
+  let sent=false;
+  try{
+    await fetch("https://script.google.com/macros/s/AKfycbzKrax0NhN1jhxXknt3OWszqz9ZA21MfpIOxemZhySb9fhpAo4Q0a4d0G5hQXLvuXVW/exec",{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({type:"CDS Suggestion",name,stateCode,cdsGroup,ideaType,title,details,impact,cost,suggestionId:ref.id})});
+    sent = true;
+  }catch(err){ console.error("Google Apps Script notification error:",err); }
+  show(sent?"✅ Your idea has been submitted successfully!":"✅ Your idea has been saved successfully. Email notification is pending.","success");
+  form.reset(); load(false); busy=false; setTimeout(()=>location.href="thankyou.html",2000);
+ }catch(err){
+  console.error("SUGGESTION SUBMISSION ERROR:",err);
+  let m="Unable to submit your idea.";
+  if(err.code==="permission-denied") m="Permission denied. Please ensure your account is approved.";
+  else if(err.code==="unavailable") m="Firebase is temporarily unavailable. Please try again.";
+  else if(err.code==="unauthenticated") m="Your session has expired. Please login again.";
+  else m+=" Error: "+(err.message||"Unknown error");
+  show("❌ "+m,"error"); busy=false; load(false);
+ }
+});
+</script>
+</body>
+</html>

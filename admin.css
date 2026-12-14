@@ -1,0 +1,24 @@
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:linear-gradient(160deg,#0a7a2e,#042d12);min-height:100vh;padding:20px;margin:0}
+.box{background:#fff;padding:22px;border-radius:18px;max-width:420px;margin:30px auto;box-shadow:0 15px 35px rgba(0,0,0,.3);text-align:center}
+h2{color:#0a7a2e;margin:5px 0}p{color:#666;font-size:13px}
+input{width:100%;padding:13px;margin:8px 0;border:2px solid #eee;border-radius:11px;font-size:15px}
+input:focus{border-color:#0a7a2e;outline:none}
+.card{background:#fff;padding:15px;border-radius:15px;margin-bottom:12px;box-shadow:0 5px 15px rgba(0,0,0,.15);text-align:left;overflow-wrap:anywhere}
+.btn{padding:10px 14px;border:none;border-radius:9px;font-weight:bold;cursor:pointer;margin:5px 4px 5px 0}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+.approve{background:#0a7a2e;color:#fff}.reject,.logout{background:#d32f2f;color:#fff}
+.review{background:#ff9800;color:#fff}.resolve{background:#1565c0;color:#fff}
+.logout{padding:12px 20px;width:100%}
+.badge{display:inline-block;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:bold;color:#fff}
+.stats{background:#fff;padding:12px;border-radius:12px;text-align:center;margin:12px 0;font-weight:bold;line-height:1.8}
+#msg{color:#d32f2f;font-size:14px}#list{margin-top:15px}
+.tabs{display:flex;gap:8px;margin:15px 0}
+.tab{flex:1;padding:13px 5px;border:none;border-radius:10px;background:#ddd;font-weight:bold;cursor:pointer}
+.tab.active{background:#0a7a2e;color:#fff}
+.section-title{color:#fff;margin:20px 0 10px;text-align:center}
+.details{white-space:pre-line;line-height:1.7;font-size:13px}
+.refresh{background:#fff;color:#0a7a2e;width:100%;padding:12px;margin-bottom:12px}
+.empty{background:#fff;padding:20px;border-radius:12px;text-align:center;color:#666}
+.btn.delete{background:#d32f2f;color:white;border:none;padding:10px 18px;border-radius:6px;cursor:pointer;margin:8px 5px;font-size:14px;font-weight:bold;}
+.btn.delete:hover{background:#b71c1c;}
+.btn.delete:disabled{background:#999;cursor:not-allowed;}

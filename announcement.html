@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Announcements - Egbeda LGA</title>
+<style>
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:linear-gradient(160deg,#0a7a2e,#042d12);min-height:100vh;padding:20px;margin:0}
+.top{max-width:600px;margin:0 auto 12px;display:flex;justify-content:space-between;align-items:center}
+.top a{color:#fff;font-weight:bold;text-decoration:none;font-size:14px}
+.card{background:#fff;padding:20px;border-radius:18px;max-width:600px;margin:0 auto 15px;box-shadow:0 10px 25px rgba(0,0,0,.25)}
+h2{color:#fff;text-align:center;margin:0 0 15px}
+h3{color:#0a7a2e;margin:0 0 8px;font-size:17px}
+p{color:#444;font-size:14px;line-height:1.6;margin:5px 0;white-space:pre-wrap}
+.date{color:#888;font-size:12px}
+.badge{display:inline-block;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:bold;color:#fff;margin-right:6px}
+.badge-all{background:#0a7a2e}.badge-cds{background:#1565c0}.badge-urgent{background:#d32f2f}.badge-new{background:#FF9800}
+.empty{background:#fff;padding:25px;border-radius:18px;max-width:600px;margin:auto;text-align:center;color:#666}
+button{width:100%;max-width:600px;display:block;margin:15px auto;padding:13px;background:#fff;color:#0a7a2e;border:none;border-radius:11px;font-weight:bold;font-size:15px;cursor:pointer}
+.filter{max-width:600px;margin:0 auto 15px}
+.filter select{width:100%;padding:13px;border-radius:11px;border:none;font-size:15px}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <a href="index.html">← Back to Home</a>
+  <a href="dashboard.html" style="color:#fff">Dashboard</a>
+</div>
+
+<h2>📢 Announcements</h2>
+
+<div class="filter">
+  <select id="filter">
+    <option value="all">Show All Announcements</option>
+    <option value="mine">Show Only My CDS Group</option>
+    <option value="urgent">Show Only Urgent</option>
+  </select>
+</div>
+
+<div id="list"><p style="color:#fff;text-align:center">Loading announcements...</p></div>
+<button onclick="location.href='index.html'">Back to Home</button>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import { getFirestore, collection, getDocs, doc, getDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+
+const firebaseConfig = { apiKey: "AIzaSyAT9sbdcFLVT8_hkJTxP_pM2MvYTOLGVLE", authDomain: "egbeda-lga.firebaseapp.com", projectId: "egbeda-lga", storageBucket: "egbeda-lga.firebasestorage.app", messagingSenderId: "461128288446", appId: "1:461128288446:web:826cb2c8a5c090bfd7f6ef" };
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let myCds = "";
+let allAnnouncements = [];
+
+function normalizeCds(v){ return String(v||"").toLowerCase().trim() }
+
+onAuthStateChanged(auth, async (user)=>{
+  if(!user){ window.location.href="login.html"; return; }
+  // Get my CDS group
+  try{
+    const snap = await getDoc(doc(db,"corpers",user.uid));
+    if(snap.exists()){
+      myCds = snap.data().cdsGroup || "";
+    }
+  }catch(e){ console.log(e); }
+  loadAnnouncements();
+});
+
+document.getElementById("filter").addEventListener("change", render);
+
+async function loadAnnouncements(){
+  const list = document.getElementById("list");
+  try{
+    // Try ordered query first
+    let snap;
+    try{
+      snap = await getDocs(query(collection(db,"announcements"), orderBy("createdAt","desc")));
+    }catch(e){
+      // Fallback if no index / old data without createdAt
+      snap = await getDocs(collection(db,"announcements"));
+    }
+    allAnnouncements = snap.docs.map(d=>({id:d.id, ...d.data()}));
+    // Sort by date newest first (in case fallback was used)
+    allAnnouncements.sort((a,b)=> (b.createdAt?.toMillis?.()||0) - (a.createdAt?.toMillis?.()||0));
+    render();
+  }catch(err){
+    console.error(err);
+    list.innerHTML = '<div class="empty">Unable to load announcements. Check your connection.</div>';
+  }
+}
+
+function render(){
+  const list = document.getElementById("list");
+  const filter = document.getElementById("filter").value;
+  let filtered = allAnnouncements;
+
+  if(filter === "mine" && myCds){
+    const mine = normalizeCds(myCds);
+    filtered = filtered.filter(a=>{
+      const target = normalizeCds(a.targetCds || a.target || "all");
+      if(target === "all" || target === "") return true;
+      // Special CDS: "Special CDS - FRSC" should match "Special CDS" target and vice versa
+      if(target === "special cds" && mine.startsWith("special cds")) return true;
+      if(mine === "special cds" && target.startsWith("special cds")) return true;
+      return target === mine;
+    });
+  }
+  if(filter === "urgent"){
+    filtered = filtered.filter(a=> (a.priority||"").toLowerCase() === "urgent");
+  }
+
+  if(!filtered.length){
+    list.innerHTML = '<div class="empty">📭 No announcements yet.<br>Check back later.</div>';
+    return;
+  }
+
+  list.innerHTML = "";
+  filtered.forEach(a=>{
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const isNew = a.createdAt?.toMillis?.() && (Date.now() - a.createdAt.toMillis() < 48*60*60*1000);
+    const isUrgent = (a.priority||"").toLowerCase() === "urgent";
+
+    const badges = `
+      ${isNew ? '<span class="badge badge-new">NEW</span>' : ''}
+      ${isUrgent ? '<span class="badge badge-urgent">URGENT</span>' : ''}
+      <span class="badge ${(!a.targetCds || a.targetCds==="All") ? 'badge-all' : 'badge-cds'}">${a.targetCds || "All Corpers"}</span>
+    `;
+
+    const dateStr = a.createdAt?.toDate ? a.createdAt.toDate().toLocaleString() : "Recently";
+
+    card.innerHTML = `
+      <div>${badges}</div>
+      <h3 style="margin-top:10px">${a.title || "Announcement"}</h3>
+      <p>${a.message || ""}</p>
+      <p class="date">Posted: ${dateStr} ${a.postedBy ? ' • By Admin' : ''}</p>
+    `;
+    list.appendChild(card);
+  });
+}
+</script>
+</body>
+</html>

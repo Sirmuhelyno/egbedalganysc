@@ -1,0 +1,50 @@
+/* Reset */
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: Arial, sans-serif; background:#f5f5f5; color:#333; }
+.report-btn{display:inline-block; background:green; color:white; padding:12px 25px; border-radius:8px; text-decoration:none; margin-top:15px;transition:transform 0.5s ease;font-weight:bold;text-align:center}
+.report-btn:hover{transform:scale(1.05);}
+
+/* CDS Ideas Button - Second button on Home */
+.ideas-btn{background:#0a7a2e !important;margin-top:10px;}
+.ideas-btn:hover{background:#086308 !important;}
+/* Header & Nav - FIXED */
+header {background:#0a7a0a;color:white;padding:15px 15px;display:block;}
+.header-top{display:flex;justify-content:space-between;align-items:center;gap:10px;}
+header h2 {font-size:28px;letter-spacing:1px;color:yellow;margin:0;}
+.nysc-logo{height:65px;width:52px;border-radius:50%;object-fit:cover;flex-shrink:0;}
+nav { margin-top:15px; display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+nav a {color:white;text-decoration:none; 
+  font-weight:bold;font-size:14px;padding:10px 14px;border-radius:8px;background:rgba(255,255,255,0.15);
+  white-space:nowrap;flex:1;text-align:center;}
+nav a:focus { outline:2px solid yellow; }
+nav a:hover {  color:black; background:yellow;}
+.logout-btn{background:#d32f2f;color:#fff;border:none;padding:10px 16px;border-radius:8px;font-weight:bold;cursor:pointer;white-space:nowrap;flex:1;}
+.logout-btn:hover{background:#b71c1c;}
+/* Form */
+.form-container {max-width:600px;margin:30px auto;background:white;padding:25px; 
+  border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,0.1);}
+.form-container h2 {color:#0a7a0a;font-size:24px;margin-bottom:8px;text-align:center;}
+.form-container p {color:#666;text-align:center;margin-bottom:20px;font-size:14px;}
+label { display:block; margin-top:15px; font-weight:bold; font-size:14px; }
+input, select, textarea {width:100%;padding:12px;margin-top:5px;border:2px solid #ccc;border-radius:6px;font-size:15px;}
+input:focus, select:focus, textarea:focus { border-color:green; outline:none; box-shadow: 0 0 0 3px rgba(10,122,10,0.20), 0 4px 10px rgba(0,0,0,0.15);}
+input:hover, select:hover, textarea:hover { border-color:green; outline:none; box-shadow: 0 3px 8px rgba(0,0,0,0.12); }
+button {width:100%;background:#0a7a0a;color:white;padding:14px;margin-top:20px;border:none;border-radius:6px;font-size:16px;font-weight:bold;cursor:pointer;}
+button:hover { background:#086308; }
+
+/* Welcome Section */
+.welcome .report-btn{width:100%;max-width:400px;}
+
+/* Mobile */
+@media (max-width:600px){
+  header { flex-direction:column; align-items:flex-start; }
+  header h2{font-size:24px;}
+  nav { margin-top:10px; width:100%;}
+  nav a { margin-left:0; margin-right:0; flex:1; text-align:center; font-size:13px; padding:10px 6px;}
+  .logout-btn{width:100%;margin-top:5px;}
+  .welcome .report-btn{width:100%;}
+  .form-container{margin:15px;padding:18px;}
+}
+
+#callup::placeholder{font-size:12px;}
+#code::placeholder{font-size:13px;}

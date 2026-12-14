@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin - Egbeda LGA</title>
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<div id="loginBox" class="box"><div style="font-size:40px">👮</div><h2>EGBEDA LGA</h2>
+<p>Admin / LGI / Zonal Inspector Login</p>
+<form id="adminForm"><input id="email" type="email" placeholder="📧 Admin Gmail" required>
+<input id="pass" type="password" placeholder="🔒 Password" required>
+<button class="btn approve" id="loginBtn" type="submit" style="width:100%;padding:13px;font-size:16px">Login as Admin →</button>
+</form><p id="msg"></p>
+<p><a href="login.html" style="color:#0a7a2e;font-weight:bold;text-decoration:none">← Back to Corper Login</a></p>
+</div><div id="main" style="display:none;max-width:650px;margin:auto">
+<h2 style="color:#fff;text-align:center">Egbeda LGA - Admin</h2>
+<p style="text-align:center;color:#fff" id="who"></p>
+<div class="stats" id="count">Loading dashboard...</div>
+<button class="btn refresh" id="refreshBtn">🔄 Refresh Dashboard</button>
+<!-- NEW: ANNOUNCEMENT BUTTON -->
+<a href="admin-announcement.html" class="btn approve" style="display:block;text-align:center;text-decoration:none;margin:10px 0">📢 Post Announcement</a>
+<a href="recycle.html" class="btn reject" style="display:block;text-align:center;text-decoration:none;margin:10px 0">🗑️ Open Recycle Bin</a><div class="tabs">
+<button class="tab active" id="membersTab">Corps Members</button>
+<button class="tab" id="reportsTab">Reports</button>
+<button class="tab" id="suggestionsTab">💡 CDS Ideas</button>
+</div><h3 class="section-title" id="sectionTitle">Registered Corps Members</h3>
+<select id="cdsFilter" style="width:100%;padding:13px;border:1px solid #ccc;border-radius:8px;margin:10px 0 0;font-size:15px;box-sizing:border-box;background:#fff">
+<option value="all">📋 All CDS Groups</option>
+<option value="charity">Charity</option>
+<option value="sports">Sports</option>
+<option value="ict">ICT</option>
+<option value="servicom">Servicom</option>
+<option value="culture and tourism">Culture and Tourism</option>
+<option value="environment and sanitation">Environment and Sanitation</option>
+<option value="education">Education</option>
+<option value="agro-allied">Agro-Allied</option>
+<option value="special cds">⭐ Special CDS (All)</option>
+</select>
+<input id="searchBox" type="search" placeholder="🔍 Search by name, state code, phone, email... Try searching FRSC, NDLEA, INEC for Special CDS" style="width:100%;padding:13px;border:1px solid #ccc;border-radius:8px;margin:10px 0;font-size:15px;box-sizing:border-box;">
+<div id="list"></div><button class="btn logout" id="logoutBtn">Logout</button></div>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
+import{getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import{getFirestore,collection,getDocs,doc,updateDoc,runTransaction,serverTimestamp}from"https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+const app=initializeApp({
+apiKey:"AIzaSyAT9sbdcFLVT8_hkJTxP_pM2MvYTOLGVLE",
+authDomain:"egbeda-lga.firebaseapp.com",
+projectId:"egbeda-lga",
+storageBucket:"egbeda-lga.firebasestorage.app",
+messagingSenderId:"461128288446",
+appId:"1:826128288446:web:826128288446"
+}),auth=getAuth(app),db=getFirestore(app);
+const ADMIN_EMAILS=["samlaniyan7@gmail.com","opeyemiadedamola10@gmail.com","elizadims@gmail.com","fatimahfolasadeadedeji@gmail.com","admin5@gmail.com"];
+const $=id=>document.getElementById(id);
+const loginBox=$("loginBox"),main=$("main"),msg=$("msg"),loginBtn=$("loginBtn"),list=$("list"),count=$("count");
+let currentSection="members";
+let currentCds="all";
+function normalizeCds(v){return String(v||"").toLowerCase().trim().replace(/\s+/g," ")}
+function getCds(u){return normalizeCds(u.cdsGroup||u.cds||u.cds_group||u.group||u.CDS||"")}
+$("cdsFilter").addEventListener("change",()=>{currentCds=$("cdsFilter").value;filterRecords();});
+$("searchBox").addEventListener("input",filterRecords);
+function filterRecords(){
+  let s=$("searchBox").value.toLowerCase().trim(),c=list.querySelectorAll(".card"),f=0;
+  c.forEach(e=>{
+    let matchSearch=e.textContent.toLowerCase().includes(s);
+    let cardCds=normalizeCds(e.dataset.cds);
+    let matchCds=false;
+    if(currentCds==="all") matchCds=true;
+    else if(currentCds==="special cds") matchCds=cardCds.startsWith("special cds");
+    else matchCds=cardCds===currentCds;
+    let m=matchSearch&&matchCds;
+    e.style.display=m?"block":"none";
+    if(m)f++
+  });
+  let n=$("searchEmpty");
+  if(!n){n=document.createElement("p");n.id="searchEmpty";n.style.textAlign="center";n.style.color="#fff";list.appendChild(n)}
+  n.textContent=c.length>0&&f===0?"No matching records found for this CDS group." :"";
+  n.style.display=c.length>0&&f===0?"block":"none"
+}
+const isAdmin=email=>ADMIN_EMAILS.some(a=>a.toLowerCase()===email.toLowerCase());
+$("adminForm").addEventListener("submit",async e=>{
+e.preventDefault();
+const email=$("email").value.trim().toLowerCase(),password=$("pass").value;
+if(!email||!password)return msg.textContent="Enter your email and password.";
+loginBtn.disabled=true;loginBtn.textContent="Logging in...";msg.textContent="";
+try{await signInWithEmailAndPassword(auth,email,password)}
+catch(err){console.error(err);msg.textContent="Login failed. Check your email and password.";loginBtn.disabled=false;loginBtn.textContent="Login as Admin →"}
+});
+onAuthStateChanged(auth, async user => {
+if (!user) {
+main.style.display = "none";
+loginBox.style.display = "block";
+loginBtn.disabled = false;
+loginBtn.textContent = "Login as Admin →";
+return;
+}
+if (!isAdmin(user.email || "")) {
+    msg.textContent = "Access denied. This is not an admin account.";
+    await signOut(auth);
+    loginBox.style.display = "block";
+    main.style.display = "none";
+    return;
+}
+loginBox.style.display = "none";
+main.style.display = "block";
+$("who").textContent = "Logged in as: " + user.email;
+await loadDashboard();
+});
+async function loadDashboard(){
+count.textContent="Loading dashboard...";
+try{
+const [members,reports,suggestions]=await Promise.all([
+getDocs(collection(db,"corpers")),
+getDocs(collection(db,"reports")),
+getDocs(collection(db,"cds_suggestions"))
+]);
+let p=0,a=0,r=0;
+members.forEach(d=>{const s=d.data().status;if(s==="pending")p++;else if(s==="approved")a++;else if(s==="rejected")r++});
+count.textContent=`TOTAL CORPERS: ${members.size}
+PENDING: ${p} | APPROVED: ${a} | REJECTED: ${r}
+TOTAL REPORTS: ${reports.size}
+TOTAL CDS IDEAS: ${suggestions.size}`;
+if(currentSection==="members")await loadCorpers();
+else if(currentSection==="reports")await loadReports();
+else await loadSuggestions();
+}catch(err){console.error(err);count.textContent="Unable to load dashboard. Check Firestore permissions.";list.textContent="Please refresh and try again."}
+}
+function switchTab(section){
+currentSection=section;
+$("membersTab").classList.toggle("active",section==="members");
+$("reportsTab").classList.toggle("active",section==="reports");
+$("suggestionsTab").classList.toggle("active",section==="suggestions");
+$("sectionTitle").textContent=section==="members"?"Registered Corps Members":section==="reports"?"Submitted Reports":"CDS Ideas / Suggestions";
+if(section==="members")loadCorpers();
+else if(section==="reports")loadReports();
+else loadSuggestions();
+}
+$("membersTab").onclick=()=>switchTab("members");
+$("reportsTab").onclick=()=>switchTab("reports");
+$("suggestionsTab").onclick=()=>switchTab("suggestions");
+async function loadCorpers(){
+list.textContent="Loading corps members...";
+try{
+const snap=await getDocs(collection(db,"corpers"));
+const members=snap.docs
+.filter(d=>!d.data().deleted)
+.map(d=>({id:d.id,...d.data()}));
+members.sort((x,y)=>({pending:0,approved:1,rejected:2}[x.status]??3)-({pending:0,approved:1,rejected:2}[y.status]??3));
+list.innerHTML="";
+if(!members.length){list.innerHTML='<div class="empty">No corps members registered yet.</div>';return}
+members.forEach(u=>{
+const card=document.createElement("div");card.className="card";card.dataset.cds=getCds(u);
+const status=u.status||"unknown",badge=document.createElement("span");
+badge.className="badge";badge.textContent=status.toUpperCase();
+badge.style.background=status==="pending"?"#FF9800":status==="approved"?"#0a7a2e":status==="rejected"?"#d32f2f":"#666";
+const name=document.createElement("b");name.textContent=u.name||"No name provided";
+const details=document.createElement("p");details.className="details";
+details.textContent=`${u.stateCode||"No State Code"}
+CDS Group: ${u.cdsGroup||u.cds||u.group||"Not provided"}${u.specialCdsType ? ` (Special: ${u.specialCdsType})` : ""}
+Email: ${u.gmail||"No email"}
+Phone: ${u.phone||"Not provided"}
+Call-up: ${u.callup||"Not provided"}`;
+card.append(name," ",badge,details);
+if(status==="pending"){
+["approved","rejected"].forEach(s=>{
+const b=document.createElement("button");
+b.className="btn "+(s==="approved"?"approve":"reject");
+b.textContent=s==="approved"?"Approve ✅":"Reject ❌";
+b.onclick=()=>changeStatus(u.id,s,b);
+card.append(b);
+});
+}else{
+const info=document.createElement("p");
+info.textContent=status==="approved"?"This account is approved.":"This account has been rejected.";
+card.append(info);
+}
+const deleteBtn=document.createElement("button");
+deleteBtn.className="btn delete";
+deleteBtn.textContent="🗑️ Delete";
+deleteBtn.onclick=()=>moveToRecycleBin(u.id,deleteBtn);
+card.append(deleteBtn);
+list.append(card);
+});
+filterRecords();
+}catch(err){console.error(err);list.textContent="Unable to load corps members. Check Firestore permissions."}
+}
+async function changeStatus(id,status,button){
+const action=status==="approved"?"approve":"reject";
+if(!confirm("Are you sure you want to "+action+" this account?"))return;
+button.disabled=true;button.textContent="Please wait...";
+try{
+await updateDoc(doc(db,"corpers",id),{status});
+alert(status==="approved"?"Corps member approved successfully!":"Corps member rejected successfully!");
+await loadDashboard();
+}catch(err){console.error(err);alert("Unable to update account. Check Firestore permissions.");button.disabled=false;button.textContent=status==="approved"?"Approve ✅":"Reject ❌"}
+}
+async function moveToRecycleBin(id,button){
+if(!confirm("Are you sure you want to move this corps member to the Recycle Bin?"))return;
+button.disabled=true;
+button.textContent="Moving...";
+try{
+await updateDoc(doc(db,"corpers",id),{
+deleted:true,
+deletedAt:serverTimestamp()
+});
+alert("Corps member moved to Recycle Bin successfully!");
+await loadDashboard();
+}catch(err){
+console.error(err);
+alert("Unable to delete corps member. Check Firestore permissions.");
+button.disabled=false;
+button.textContent="🗑️ Delete";}}
+async function loadReports(){list.textContent="Loading submitted reports...";try{let s=await getDocs(collection(db,"reports")),r=s.docs.filter(d=>d.data().deleted!==true).map(d=>({id:d.id,...d.data()}));r.sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));list.innerHTML="";if(!r.length){list.innerHTML='<div class="empty">No reports submitted yet.</div>';return}
+r.forEach(x=>{let c=document.createElement("div");c.className="card";c.dataset.cds=getCds(x);let st=x.status||"new",b=document.createElement("span");b.className="badge";b.textContent=st.toUpperCase();b.style.background=st==="new"?"#FF9800":st==="reviewed"?"#1565c0":st==="resolved"?"#0a7a2e":"#666";let n=document.createElement("h3");n.style.color="#0a7a2e";n.textContent=x.name||"Unknown Corps Member";
+let d=document.createElement("p");d.className="details";d.textContent=`State Code: ${x.stateCode||"Not provided"} CDS Group: ${x.cdsGroup||x.cds||"Not provided"} Batch: ${x.batch||"Not provided"} Call-up Number: ${x.callup||"Not provided"} Phone: ${x.phone||"Not provided"} Email: ${x.email||"Not provided"} PPA: ${x.ppa||"Not provided"} PPA Address: ${x.ppaAddress||"Not provided"} Issue Type: ${x.issueType||"Not provided"} Location: ${x.location||"Not provided"} Date: ${x.createdAt?.toDate?x.createdAt.toDate().toLocaleString():"Date unavailable"} Report ID: ${x.id} Member UID: ${x.userId||"Not provided"}`;let t=document.createElement("b");t.textContent="DESCRIPTION OF ISSUE";let m=document.createElement("p");m.className="details";m.style.color="#222";m.textContent=x.message||"No description provided.";c.append(n,b,d,t,m);
+if(x.email){
+let reply=document.createElement("button");
+reply.className="btn approve";
+reply.textContent="📧 Reply by Email";
+reply.onclick=()=>{
+let subject=encodeURIComponent("RE: Your Report - Egbeda LGA");
+let body=encodeURIComponent(
+"Dear "+(x.name||"Corps Member")+",\n\n"+
+"Thank you for contacting Egbeda LGA.\n\n"+
+"Regarding your report:\n"+(x.message||"")+
+"\n\nRegards,\nEgbeda LGA Administration");
+window.location.href="mailto:"+encodeURIComponent(x.email)+
+"?subject="+subject+"&body="+body;};c.append(reply);}
+let del=document.createElement("button");del.className="btn delete";del.textContent="🗑️ Delete";del.onclick=()=>deleteReport(x.id,del);c.append(del);if(st!=="reviewed"){let q=document.createElement("button");q.className="btn review";q.textContent="Mark Reviewed";q.onclick=()=>changeReportStatus(x.id,"reviewed",q);c.append(q)}if(st!=="resolved"){let q=document.createElement("button");q.className="btn resolve";q.textContent="Mark Resolved";q.onclick=()=>changeReportStatus(x.id,"resolved",q);c.append(q)}list.append(c)});
+filterRecords()}catch(e){console.error(e);list.textContent="Unable to load reports. Error: "+e.message}}
+async function deleteReport(id,button){
+if(!confirm("Move this report to the Recycle Bin?"))return;
+button.disabled=true;
+button.textContent="Moving...";try{await updateDoc(doc(db,"reports",id),{deleted:true,
+deletedAt:serverTimestamp()
+});alert("Report moved to Recycle Bin successfully!");
+await loadDashboard();}catch(err){console.error(err);
+alert("Unable to delete report: "+err.message);button.disabled=false;button.textContent="🗑️ Delete";}}
+async function changeReportStatus(id,status,button){
+if(!confirm("Change this report status to "+status+"?"))return;
+button.disabled=true;button.textContent="Updating...";
+try{
+await updateDoc(doc(db,"reports",id),{status});
+alert("Report status updated successfully!");
+await loadDashboard();
+}catch(err){console.error(err);alert("Unable to update report. Check Firestore permissions.");button.disabled=false;button.textContent=status==="reviewed"?"Mark Reviewed":"Mark Resolved"}
+}
+async function loadSuggestions(){list.textContent="Loading CDS ideas...";try{let s=await getDocs(collection(db,"cds_suggestions")),r=s.docs.filter(d=>d.data().deleted!==true).map(d=>({id:d.id,...d.data()}));r.sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));list.innerHTML="";if(!r.length){list.innerHTML='<div class="empty">No CDS ideas submitted yet.</div>';return}
+r.forEach(x=>{let c=document.createElement("div");c.className="card";c.dataset.cds=getCds(x);let st=x.status||"new",b=document.createElement("span");b.className="badge";b.textContent=st.toUpperCase();b.style.background=st==="new"?"#FF9800":st==="reviewed"?"#1565c0":st==="approved"?"#0a7a2e":st==="rejected"?"#d32f2f":"#666";let n=document.createElement("h3");n.style.color="#0a7a2e";n.textContent=(x.title||"No Title")+" - "+(x.ideaType||"");
+let d=document.createElement("p");d.className="details";d.textContent=`Name: ${x.name||"Not provided"} State Code: ${x.stateCode||"Not provided"} CDS Group: ${x.cdsGroup||"Not provided"} Type: ${x.ideaType||"Not provided"} Date: ${x.createdAt?.toDate?x.createdAt.toDate().toLocaleString():"Date unavailable"} Idea ID: ${x.id}`;let t=document.createElement("b");t.textContent="DETAILS";let m=document.createElement("p");m.className="details";m.style.color="#222";m.textContent=x.details||"No details provided.";let extra=document.createElement("p");extra.className="details";extra.textContent=`Expected Impact: ${x.impact||"Not provided"} Cost / Materials: ${x.cost||"Not provided"}`;c.append(n,b,d,t,m,extra);
+let del=document.createElement("button");del.className="btn delete";del.textContent="🗑️ Delete";del.onclick=()=>deleteSuggestion(x.id,del);c.append(del);if(st!=="reviewed"){let q=document.createElement("button");q.className="btn review";q.textContent="Mark Reviewed";q.onclick=()=>changeSuggestionStatus(x.id,"reviewed",q);c.append(q)}if(st!=="approved"){let q=document.createElement("button");q.className="btn approve";q.textContent="Approve ✅";q.onclick=()=>changeSuggestionStatus(x.id,"approved",q);c.append(q)}if(st!=="rejected"){let q=document.createElement("button");q.className="btn reject";q.textContent="Reject ❌";q.onclick=()=>changeSuggestionStatus(x.id,"rejected",q);c.append(q)}list.append(c)});
+filterRecords()}catch(e){console.error(e);list.textContent="Unable to load CDS ideas. Error: "+e.message}}
+async function deleteSuggestion(id,button){
+if(!confirm("Move this CDS idea to the Recycle Bin?"))return;
+button.disabled=true;button.textContent="Moving...";try{await updateDoc(doc(db,"cds_suggestions",id),{deleted:true,deletedAt:serverTimestamp()});alert("CDS idea moved to Recycle Bin successfully!");await loadDashboard();}catch(err){console.error(err);alert("Unable to delete: "+err.message);button.disabled=false;button.textContent="🗑️ Delete";}}
+async function changeSuggestionStatus(id,status,button){
+if(!confirm("Change this CDS idea status to "+status+"?"))return;
+button.disabled=true;button.textContent="Updating...";try{await updateDoc(doc(db,"cds_suggestions",id),{status});alert("CDS idea status updated successfully!");await loadDashboard();}catch(err){console.error(err);alert("Unable to update. Check Firestore permissions.");button.disabled=false;button.textContent="Update";}}
+$("refreshBtn").onclick=loadDashboard;
+$("logoutBtn").onclick=()=>signOut(auth);
+</script>
+</body>
+</html>

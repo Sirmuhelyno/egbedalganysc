@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login - Egbeda LGA</title>
+<style>
+body{font-family:Arial;background:linear-gradient(160deg,#0a7a2e,#042d12);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:12px;margin:0}
+.card{background:#fff;padding:28px 22px;border-radius:20px;width:100%;max-width:380px;box-shadow:0 15px 35px rgba(0,0,0,.35);text-align:center}
+.back{display:inline-block;margin-bottom:15px;padding:8px 14px;background:#e8f5ee;color:#0a7a2e;border-radius:20px;font-size:13px;text-decoration:none;font-weight:bold;}
+.back:hover{background:#0a7a2e;color:#fff;}
+h2{color:#0a7a2e;margin:0} p{color:#777;font-size:13px}
+input{width:100%;padding:13px;margin:8px 0;border:2px solid #eee;border-radius:11px;box-sizing:border-box;font-size:15px}
+input:focus{border-color:#0a7a2e;outline:none}
+button{width:100%;padding:14px;background:#0a7a2e;color:#fff;border:none;border-radius:11px;font-weight:bold;font-size:16px;cursor:pointer}
+a{color:#0a7a2e;font-weight:bold;text-decoration:none}
+#msg{color:red;font-size:14px}
+</style>
+</head>
+<body>
+<div class="card">
+<a class="back" href="welcome.html">← Back to Welcome Page</a>
+<h2>EGBEDA LGA</h2>
+<p>NYSC Corps Members Portal</p>
+<h3 style="margin:15px 0 5px">Welcome Back 👋</h3>
+<input id="gmail" type="email" placeholder="📧 Your Gmail">
+<input id="password" type="password" placeholder="🔒 Password">
+<button onclick="login()">Login →</button>
+<p><a href="#" onclick="resetPassword();return false;">Forgot Password?</a></p>
+<p id="msg"></p>
+<div id="adminOptions" style="display:none;margin-top:20px">
+<h3 style="color:#0a7a2e">Admin Login Successful!</h3>
+<p>Where would you like to go?</p>
+<button onclick="openAdmin()" style="margin-bottom:10px">👮 Open Admin Dashboard</button>
+<button onclick="openCorper()" style="background:#1565c0">👤 Open Corps Member Portal</button>
+</div>
+<p>No account? <a href="register.html">Register</a></p>
+<p><a href="admin.html">👮 Admin Login</a></p>
+</div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+const firebaseConfig = { apiKey: "AIzaSyAT9sbdcFLVT8_hkJTxP_pM2MvYTOLGVLE", authDomain: "egbeda-lga.firebaseapp.com", projectId: "egbeda-lga", storageBucket: "egbeda-lga.firebasestorage.app", messagingSenderId: "461128288446", appId: "1:461128288446:web:826cb2c8a5c090bfd7f6ef" };
+const app = initializeApp(firebaseConfig); const auth = getAuth(app); const db = getFirestore(app);
+const ADMIN_EMAILS = ["samlaniyan7@gmail.com","opeyemiadedamola10@gmail.com","elizadims@gmail.com","fatimahfolasadeadedeji@gmail.com","admin5@gmail.com"];
+const isAdmin = email => ADMIN_EMAILS.some(a => a.toLowerCase() === email.toLowerCase());
+window.login = async function(){
+const gmail=document.getElementById('gmail').value.trim(), password=document.getElementById('password').value;
+try{
+const cred = await signInWithEmailAndPassword(auth, gmail, password);
+if(isAdmin(cred.user.email || "")){ document.getElementById("adminOptions").style.display = "block"; document.getElementById("msg").style.color = "green"; document.getElementById("msg").innerText = "Admin login successful! Choose your portal."; return; }
+const snap = await getDoc(doc(db,"corpers", cred.user.uid)); if(!snap.exists()){ document.getElementById('msg').innerText="Profile not found. Register again."; await signOut(auth); return; }
+const u = snap.data();
+if(u.status !== "approved"){ document.getElementById('msg').innerText="⏳ Still pending approval. Contact Admin."; await signOut(auth); return; }
+localStorage.setItem("egbeda_user", JSON.stringify(u));
+window.location.href='dashboard.html';
+}catch(e){ document.getElementById('msg').innerText="Login failed: "+e.message; }
+}
+window.openAdmin = function(){ window.location.href = "admin.html"; };
+window.openCorper = function(){ window.location.href = "index.html"; };
+window.resetPassword = async function(){
+const gmail = document.getElementById('gmail').value.trim();
+const msg = document.getElementById('msg');
+if(!gmail){ msg.innerText = "Please enter your registered email address."; return; }
+try{ await sendPasswordResetEmail(auth, gmail); msg.style.color = "green"; msg.innerText = "Password reset link sent! Check your email."; }catch(e){ msg.style.color = "red"; msg.innerText = "Error: " + e.message; }
+}
+</script>
+</body>
+</html>
