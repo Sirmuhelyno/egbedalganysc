@@ -18,6 +18,8 @@
 <h2 style="color:#fff;text-align:center">Egbeda LGA - Admin</h2>
 <p style="text-align:center;color:#fff" id="who"></p>
 <div class="stats" id="count">Loading dashboard...</div>
+<button class="btn approve" id="approveAllBtn" onclick="approveAllPending()" style="display:block;text-align:center;width:100%;margin:10px 0;padding:13px;font-size:16px">✅ Approve All Pending</button>
+<p id="approveAllMsg" style="text-align:center;color:#fff;font-weight:bold;"></p>
 <button class="btn refresh" id="refreshBtn">🔄 Refresh Dashboard</button>
 <!-- NEW: ANNOUNCEMENT BUTTON -->
 <a href="admin-announcement.html" class="btn approve" style="display:block;text-align:center;text-decoration:none;margin:10px 0">📢 Post Announcement</a>
@@ -43,7 +45,7 @@
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
 import{getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import{getFirestore,collection,getDocs,doc,updateDoc,runTransaction,serverTimestamp}from"https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import{getFirestore,collection,getDocs,doc,updateDoc,runTransaction,serverTimestamp,query,where,writeBatch}from"https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 const app=initializeApp({
 apiKey:"AIzaSyAT9sbdcFLVT8_hkJTxP_pM2MvYTOLGVLE",
 authDomain:"egbeda-lga.firebaseapp.com",
@@ -258,6 +260,45 @@ button.disabled=true;button.textContent="Moving...";try{await updateDoc(doc(db,"
 async function changeSuggestionStatus(id,status,button){
 if(!confirm("Change this CDS idea status to "+status+"?"))return;
 button.disabled=true;button.textContent="Updating...";try{await updateDoc(doc(db,"cds_suggestions",id),{status});alert("CDS idea status updated successfully!");await loadDashboard();}catch(err){console.error(err);alert("Unable to update. Check Firestore permissions.");button.disabled=false;button.textContent="Update";}}
+window.approveAllPending = async () => {
+  if(!confirm("Are you sure you want to APPROVE ALL pending corps members?")) return;
+  const btn = $("approveAllBtn");
+  const msg = $("approveAllMsg");
+  btn.disabled = true;
+  btn.textContent = "Approving... Please wait";
+  msg.textContent = "";
+  try {
+    const q = query(collection(db, "corpers"), where("status", "==", "pending"));
+    const snap = await getDocs(q);
+    if(snap.empty){
+      msg.textContent = "No pending corps members found.";
+      btn.disabled = false;
+      btn.textContent = "✅ Approve All Pending";
+      return;
+    }
+    let batch = writeBatch(db);
+    let countBatch = 0;
+    let total = 0;
+    for(const d of snap.docs){
+      batch.update(doc(db, "corpers", d.id), { status: "approved" });
+      countBatch++; total++;
+      if(countBatch === 450){
+        await batch.commit();
+        batch = writeBatch(db);
+        countBatch = 0;
+      }
+    }
+    if(countBatch > 0) await batch.commit();
+    msg.textContent = `✅ Approved ${total} corps members!`;
+    alert(`Done! ${total} corps members approved.`);
+    await loadDashboard();
+  } catch(err){
+    console.error(err);
+    msg.textContent = "Error: " + err.message;
+    btn.disabled = false;
+    btn.textContent = "✅ Approve All Pending";
+  }
+};
 $("refreshBtn").onclick=loadDashboard;
 $("logoutBtn").onclick=()=>signOut(auth);
 </script>
