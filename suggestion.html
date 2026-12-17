@@ -96,7 +96,7 @@ import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.
 import {getFirestore,collection,addDoc,serverTimestamp,doc,getDoc} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyAT9sbdcFLVT8_hkJTxP_pM2MvYTOLGVLE",authDomain:"egbeda-lga.firebaseapp.com",projectId:"egbeda-lga",storageBucket:"egbeda-lga.firebasestorage.app",messagingSenderId:"461128288446",appId:"1:461128288446:web:826cb2c8a5c090bfd7f6ef"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
-const ADMIN_EMAILS = ["samlaniyan7@gmail.com","opeyemiadedamola10@gmail.com","elizadims@gmail.com","fatimahfolasadeadedeji@gmail.com","admin5@gmail.com"];
+const ADMIN_EMAILS = ["samlaniyan7@gmail.com","opeyemiadedamola10@gmail.com","elizadims@gmail.com","fatimahfolasadeadedeji@gmail.com",];
 const isAdmin = email => ADMIN_EMAILS.some(a => a.toLowerCase() === (email || "").toLowerCase());
 const form=document.getElementById("suggestForm"),btn=document.getElementById("submitBtn"),statusBox=document.getElementById("status");
 const cdsSelect=document.getElementById("CDSGroup");
