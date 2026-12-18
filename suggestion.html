@@ -153,7 +153,7 @@ form.addEventListener("submit",async e=>{
   const ref=await addDoc(collection(db,"cds_suggestions"),data);
   let sent=false;
   try{
-    await fetch("https://script.google.com/macros/s/AKfycbzq5M-677vI4VT-gXGSDhK7wSkC_qChCVOVCQpOQVcCb6zD5YTcxJqpdSt9IldalXLu/exec",{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({type:"CDS Suggestion",name,stateCode,cdsGroup,ideaType,title,details,impact,cost,suggestionId:ref.id})});
+    await fetch("https://script.google.com/macros/s/AKfycbyTpm3qGBpqrRE8JWNVuXMBX-QkU9YYFc685_jdBP7QAfFktwTcdxZdlUK__awTZULF/exec",{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({type:"CDS Suggestion",name,stateCode,cdsGroup,ideaType,title,details,impact,cost,suggestionId:ref.id})});
     sent = true;
   }catch(err){ console.error("Google Apps Script notification error:",err); }
   show(sent?"✅ Your idea has been submitted successfully!":"✅ Your idea has been saved successfully. Email notification is pending.","success");
