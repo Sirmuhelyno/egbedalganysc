@@ -148,7 +148,7 @@ form.addEventListener("submit",async e=>{
  busy=true; load(true); show("Verifying your account...","loading");
  try{
   const user=await verifyUser(); if(!user){busy=false;load(false);return}
-  const data={userId:user.uid,name,stateCode,cdsGroup,ideaType,title,details,impact,cost,status:"new",createdAt:serverTimestamp()};
+  const data={userId:user.uid,email:user.email,gmail:user.email,name,stateCode,cdsGroup,ideaType,title,details,impact,cost,status:"new",createdAt:serverTimestamp()};
   show("Saving your idea. Please wait...","loading");
   const ref=await addDoc(collection(db,"cds_suggestions"),data);
   let sent=false;
