@@ -161,7 +161,7 @@ const name=document.createElement("b");name.textContent=u.name||"No name provide
 const details=document.createElement("p");details.className="details";
 details.textContent=`${u.stateCode||"No State Code"}
 CDS Group: ${u.cdsGroup||u.cds||u.group||"Not provided"}${u.specialCdsType ? ` (Special: ${u.specialCdsType})` : ""}
-Email: ${u.gmail||"No email"}
+Email: ${u.gmail||u.email||"No email"}
 Phone: ${u.phone||"Not provided"}
 Call-up: ${u.callup||"Not provided"}`;
 card.append(name," ",badge,details);
@@ -177,6 +177,23 @@ card.append(b);
 const info=document.createElement("p");
 info.textContent=status==="approved"?"This account is approved.":"This account has been rejected.";
 card.append(info);
+}
+// NEW: REPLY BY EMAIL FOR CORPS MEMBERS
+const memberEmail = u.gmail || u.email;
+if(memberEmail){
+let reply=document.createElement("button");
+reply.className="btn approve";
+reply.textContent="📧 Reply by Email";
+reply.onclick=()=>{
+let subject=encodeURIComponent("RE: Your Account - Egbeda LGA");
+let body=encodeURIComponent(
+"Dear "+(u.name||"Corps Member")+",\n\n"+
+"Thank you for contacting Egbeda LGA.\n\n"+
+"Regarding your account (State Code: "+(u.stateCode||"")+"):\n\n"+
+"\n\nRegards,\nEgbeda LGA Administration");
+window.location.href="mailto:"+encodeURIComponent(memberEmail)+
+"?subject="+subject+"&body="+body;};
+card.append(reply);
 }
 const deleteBtn=document.createElement("button");
 deleteBtn.className="btn delete";
@@ -251,7 +268,23 @@ await loadDashboard();
 }
 async function loadSuggestions(){list.textContent="Loading CDS ideas...";try{let s=await getDocs(collection(db,"cds_suggestions")),r=s.docs.filter(d=>d.data().deleted!==true).map(d=>({id:d.id,...d.data()}));r.sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));list.innerHTML="";if(!r.length){list.innerHTML='<div class="empty">No CDS ideas submitted yet.</div>';return}
 r.forEach(x=>{let c=document.createElement("div");c.className="card";c.dataset.cds=getCds(x);let st=x.status||"new",b=document.createElement("span");b.className="badge";b.textContent=st.toUpperCase();b.style.background=st==="new"?"#FF9800":st==="reviewed"?"#1565c0":st==="approved"?"#0a7a2e":st==="rejected"?"#d32f2f":"#666";let n=document.createElement("h3");n.style.color="#0a7a2e";n.textContent=(x.title||"No Title")+" - "+(x.ideaType||"");
-let d=document.createElement("p");d.className="details";d.textContent=`Name: ${x.name||"Not provided"} State Code: ${x.stateCode||"Not provided"} CDS Group: ${x.cdsGroup||"Not provided"} Type: ${x.ideaType||"Not provided"} Date: ${x.createdAt?.toDate?x.createdAt.toDate().toLocaleString():"Date unavailable"} Idea ID: ${x.id}`;let t=document.createElement("b");t.textContent="DETAILS";let m=document.createElement("p");m.className="details";m.style.color="#222";m.textContent=x.details||"No details provided.";let extra=document.createElement("p");extra.className="details";extra.textContent=`Expected Impact: ${x.impact||"Not provided"} Cost / Materials: ${x.cost||"Not provided"}`;c.append(n,b,d,t,m,extra);
+let d=document.createElement("p");d.className="details";d.textContent=`Name: ${x.name||"Not provided"} State Code: ${x.stateCode||"Not provided"} CDS Group: ${x.cdsGroup||"Not provided"} Email: ${x.email||x.gmail||"Not provided"} Type: ${x.ideaType||"Not provided"} Date: ${x.createdAt?.toDate?x.createdAt.toDate().toLocaleString():"Date unavailable"} Idea ID: ${x.id}`;let t=document.createElement("b");t.textContent="DETAILS";let m=document.createElement("p");m.className="details";m.style.color="#222";m.textContent=x.details||"No details provided.";let extra=document.createElement("p");extra.className="details";extra.textContent=`Expected Impact: ${x.impact||"Not provided"} Cost / Materials: ${x.cost||"Not provided"}`;c.append(n,b,d,t,m,extra);
+// NEW: REPLY BY EMAIL FOR CDS IDEAS
+const ideaEmail = x.email || x.gmail;
+if(ideaEmail){
+let reply=document.createElement("button");
+reply.className="btn approve";
+reply.textContent="📧 Reply by Email";
+reply.onclick=()=>{
+let subject=encodeURIComponent("RE: Your CDS Idea - Egbeda LGA");
+let body=encodeURIComponent(
+"Dear "+(x.name||"Corps Member")+",\n\n"+
+"Thank you for submitting your CDS idea.\n\n"+
+"Regarding your idea: "+(x.title||"")+"\n"+
+(x.details||"")+
+"\n\nRegards,\nEgbeda LGA Administration");
+window.location.href="mailto:"+encodeURIComponent(ideaEmail)+
+"?subject="+subject+"&body="+body;};c.append(reply);}
 let del=document.createElement("button");del.className="btn delete";del.textContent="🗑️ Delete";del.onclick=()=>deleteSuggestion(x.id,del);c.append(del);if(st!=="reviewed"){let q=document.createElement("button");q.className="btn review";q.textContent="Mark Reviewed";q.onclick=()=>changeSuggestionStatus(x.id,"reviewed",q);c.append(q)}if(st!=="approved"){let q=document.createElement("button");q.className="btn approve";q.textContent="Approve ✅";q.onclick=()=>changeSuggestionStatus(x.id,"approved",q);c.append(q)}if(st!=="rejected"){let q=document.createElement("button");q.className="btn reject";q.textContent="Reject ❌";q.onclick=()=>changeSuggestionStatus(x.id,"rejected",q);c.append(q)}list.append(c)});
 filterRecords()}catch(e){console.error(e);list.textContent="Unable to load CDS ideas. Error: "+e.message}}
 async function deleteSuggestion(id,button){
@@ -274,29 +307,6 @@ window.approveAllPending = async () => {
       msg.textContent = "No pending corps members found.";
       btn.disabled = false;
       btn.textContent = "✅ Approve All Pending";
-      return;
-    }
-    let batch = writeBatch(db);
-    let countBatch = 0;
-    let total = 0;
-    for(const d of snap.docs){
-      batch.update(doc(db, "corpers", d.id), { status: "approved" });
-      countBatch++; total++;
-      if(countBatch === 450){
-        await batch.commit();
-        batch = writeBatch(db);
-        countBatch = 0;
-      }
-    }
-    if(countBatch > 0) await batch.commit();
-    msg.textContent = `✅ Approved ${total} corps members!`;
-    alert(`Done! ${total} corps members approved.`);
-    await loadDashboard();
-  } catch(err){
-    console.error(err);
-    msg.textContent = "Error: " + err.message;
-    btn.disabled = false;
-    btn.textContent = "✅ Approve All Pending";
   }
 };
 $("refreshBtn").onclick=loadDashboard;
