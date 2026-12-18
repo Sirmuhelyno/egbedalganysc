@@ -1,3 +1,6 @@
+
+
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -178,7 +181,7 @@ const info=document.createElement("p");
 info.textContent=status==="approved"?"This account is approved.":"This account has been rejected.";
 card.append(info);
 }
-const mE=u.gmail||u.email;if(mE){let r=document.createElement("button");r.className="btn approve";r.textContent="📧 Reply by Email";r.onclick=()=>window.location.href="mailto:"+encodeURIComponent(mE)+"?subject="+encodeURIComponent("RE: Your Account - Egbeda LGA")+"&body="+encodeURIComponent("Dear "+(u.name||"Corps Member"));card.append(r);}
+const mE=u.gmail||u.email;if(mE){let r=document.createElement("button");r.className="btn approve";r.textContent="📧 Reply by Email";r.onclick=()=>window.location.href="mailto:"+encodeURIComponent(mE)+"?subject="+encodeURIComponent("RE: Your Account - Egbeda LGA")+"&body="+encodeURIComponent("Dear "+(u.name||"Corps Member")+",\n\nThank you for contacting Egbeda LGA.\n\nRegards,\nEgbeda LGA Administration");card.append(r);}
 const deleteBtn=document.createElement("button");
 deleteBtn.className="btn delete";
 deleteBtn.textContent="🗑️ Delete";
@@ -253,7 +256,7 @@ await loadDashboard();
 async function loadSuggestions(){list.textContent="Loading CDS ideas...";try{let s=await getDocs(collection(db,"cds_suggestions")),r=s.docs.filter(d=>d.data().deleted!==true).map(d=>({id:d.id,...d.data()}));r.sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));list.innerHTML="";if(!r.length){list.innerHTML='<div class="empty">No CDS ideas submitted yet.</div>';return}
 r.forEach(x=>{let c=document.createElement("div");c.className="card";c.dataset.cds=getCds(x);let st=x.status||"new",b=document.createElement("span");b.className="badge";b.textContent=st.toUpperCase();b.style.background=st==="new"?"#FF9800":st==="reviewed"?"#1565c0":st==="approved"?"#0a7a2e":st==="rejected"?"#d32f2f":"#666";let n=document.createElement("h3");n.style.color="#0a7a2e";n.textContent=(x.title||"No Title")+" - "+(x.ideaType||"");
 let d=document.createElement("p");d.className="details";d.textContent=`Name: ${x.name||"Not provided"} State Code: ${x.stateCode||"Not provided"} CDS Group: ${x.cdsGroup||"Not provided"} Type: ${x.ideaType||"Not provided"} Date: ${x.createdAt?.toDate?x.createdAt.toDate().toLocaleString():"Date unavailable"} Idea ID: ${x.id}`;let t=document.createElement("b");t.textContent="DETAILS";let m=document.createElement("p");m.className="details";m.style.color="#222";m.textContent=x.details||"No details provided.";let extra=document.createElement("p");extra.className="details";extra.textContent=`Expected Impact: ${x.impact||"Not provided"} Cost / Materials: ${x.cost||"Not provided"}`;c.append(n,b,d,t,m,extra);
-const iE=x.email||x.gmail;if(iE){let r=document.createElement("button");r.className="btn approve";r.textContent="📧 Reply by Email";r.onclick=()=>window.location.href="mailto:"+encodeURIComponent(iE)+"?subject="+encodeURIComponent("RE: Your CDS Idea - Egbeda LGA")+"&body="+encodeURIComponent("Dear "+(x.name||"Corps Member"));c.append(r);}
+const iE=x.email||x.gmail;let r=document.createElement("button");r.className="btn approve";r.textContent="📧 Reply by Email";r.onclick=()=>{if(!iE)return alert("No email saved for this member. This is an old CDS idea. Ask the member for email or check Corps Members tab.");window.location.href="mailto:"+encodeURIComponent(iE)+"?subject="+encodeURIComponent("RE: Your CDS Idea - Egbeda LGA")+"&body="+encodeURIComponent("Dear "+(x.name||"Corps Member"));};c.append(r);
 let del=document.createElement("button");del.className="btn delete";del.textContent="🗑️ Delete";del.onclick=()=>deleteSuggestion(x.id,del);c.append(del);if(st!=="reviewed"){let q=document.createElement("button");q.className="btn review";q.textContent="Mark Reviewed";q.onclick=()=>changeSuggestionStatus(x.id,"reviewed",q);c.append(q)}if(st!=="approved"){let q=document.createElement("button");q.className="btn approve";q.textContent="Approve ✅";q.onclick=()=>changeSuggestionStatus(x.id,"approved",q);c.append(q)}if(st!=="rejected"){let q=document.createElement("button");q.className="btn reject";q.textContent="Reject ❌";q.onclick=()=>changeSuggestionStatus(x.id,"rejected",q);c.append(q)}list.append(c)});
 filterRecords()}catch(e){console.error(e);list.textContent="Unable to load CDS ideas. Error: "+e.message}}
 async function deleteSuggestion(id,button){
